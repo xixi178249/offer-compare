@@ -72,7 +72,10 @@ function explainCard(A, B, weightNorm) {
   const nameB = offerTitle(B.offer, B.rank);
   const cf = findCounterfactual(A, B, weightNorm);
 
-  const reasonList = [...pros.map((c) => ({ tone: 'pro', text: reasonText(c, nameA, nameB) })), ...cons.map((c) => ({ tone: 'con', text: reasonText(c, nameA, nameB) }))];
+  const reasonList = [
+    ...pros.map((c) => ({ tone: 'pro', text: reasonText(c) })),
+    ...cons.map((c) => ({ tone: 'con', text: reasonText(c) })),
+  ];
 
   const cfNode = cf
     ? h(

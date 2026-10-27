@@ -271,8 +271,8 @@ say(`校验：margin × rate = ${f1(margin * eq.rate)}，净额 = ${f0(eq.net)}`
 /* ------------------------------------------------------------------ 14 */
 rule('14. 引用了但没有使用的代码 / 死参数');
 say('scoring.js:54  `const available = ...` 计算后从未使用');
-say('explain.js:65 `reasonText(c, nameA, nameB)` 两个 name 参数未使用');
+say('explain.js     `reasonText` 曾带两个未使用的 name 参数（已改为单参数；本条保留作复查锚点）');
 say('equivalence.js `totalMoney` 仅测试使用');
-say('offers.js  `isFilled` / `nextId` 在 UI 侧未使用（createOffer 内部用）');
+say('offers.js      `isFilled` / `nextId` 在 UI 侧未使用（createOffer 内部用）');
 
 console.log('\n\n[审计完成]');
