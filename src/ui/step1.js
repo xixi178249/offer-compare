@@ -1,5 +1,6 @@
 import { h, ICONS, num, paintRange, toast } from './dom.js';
 import { store } from './store.js';
+import { openImport } from './import.js';
 import { CITIES, INDUSTRIES, CITY_MAP } from '../data/cities.js';
 import { TIER_LABELS, completeness, isBlank, offerCityName } from '../domain/offers.js';
 import { computeMetrics } from '../domain/metrics.js';
@@ -311,6 +312,12 @@ export function renderStep1(root) {
     h(
       'div',
       { class: 'chips' },
+      h('button', {
+        class: 'chip chip-accent',
+        attrs: { type: 'button' },
+        text: '从聊天记录导入',
+        on: { click: () => openImport() },
+      }),
       h('button', {
         class: `chip${store.state.demo === 'full' ? ' on' : ''}`,
         attrs: { type: 'button' },
