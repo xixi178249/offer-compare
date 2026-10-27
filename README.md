@@ -24,7 +24,7 @@
 ```bash
 npm install
 npm run dev      # http://localhost:5273
-npm run test     # 领域 / 校准 / 抽取 / 教练卡四层自测，150 项（29 + 23 + 64 + 34）
+npm run test     # 五层自测，179 项（领域 29 + 校准 23 + 抽取 64 + 教练卡 34 + 导入导出 29）
 npm run build    # 产物在 dist/，可直接静态托管
 ```
 零运行时依赖，唯一的开发依赖是 Vite。所有计算在浏览器本地完成，不上传任何数据。
@@ -35,6 +35,7 @@ npm run build    # 产物在 dist/，可直接静态托管
 # 直接看第 4 步报告        index.html#step=4
 # 带"已完成校准"的报告     index.html#step=4&calib=demo
 # 缺数据降级演示           index.html#step=4&demo=partial
+# 体验模式（空表、不碰你的存档，发给被测的人）  index.html?test=1
 ```
 
 ## 四步交互
@@ -163,16 +164,42 @@ src/
   ui/                   四步页面 + 雷达图 + 决策天平 + 浮层（全部手写 SVG，无图表库）
   ui/import.js          「从聊天记录导入」弹层：配置、解析、逐字段确认
   ui/coach.js           三张教练卡：问题清单 / 换个人讲 / 谈薪邮件
+  ui/about.js           「数据从哪来 / 我做不到的 / 隐私」弹层
+  ui/dataio.js          「导入数据」弹层（粘 JSON 或选文件）
+  data/sources.js       数据口径：每条数字的来源、截止时间、以及已知的五个局限
+  services/share.js     导出的结构与导入的清洗（纯函数，可在 node 里往返测）
+  services/analytics.js 访问统计开关（默认关；只发事件名，不发内容）
+  styles-more.css       1.9.0 新增的首屏、页脚链接、数据口径弹层样式
 scripts/test-domain.mjs    29 项领域自测（纯 node 跑，不需要浏览器）
 scripts/test-calibrate.mjs 23 项校准/折算自测
 scripts/test-extract.mjs   64 项抽取自测（归一、容错、钳制、提示词、主观打分与枚举；不发请求）
 scripts/test-coach.mjs     34 项教练卡自测（问题清单、三种受众、谈薪目标）
+scripts/test-share.mjs     29 项导入导出自测（往返一致、拒绝坏数据、缺值不变 NaN）
 scripts/eval-extract.mjs   抽取质量评测：8 段文本 × 逐字段命中率（需要密钥）
 scripts/audit-model.mjs    量化探针：曲线、兑换率、计税、Fallback、校准蒙特卡洛、归因闭合
 scripts/audit-ranking.mjs  量化探针：名次诊断、翻盘幅度、人格稳健性、置信度
 scripts/audit-p0.mjs       P0 修复前后的对照数据
 scripts/shot.mjs           整页截图（走 CDP，不用装 playwright）
 ```
+
+## 上线前做了哪些准备（1.9.0）
+
+这些不是功能，是"陌生人打开能不能用"的问题：
+
+| 加的东西 | 为什么 |
+| --- | --- |
+| 首屏一句话 | 原来一进来就是表单，第一分钟没人知道它在干什么 |
+| 页脚「数据从哪来 / 我做不到的 / 隐私」 | 面试第一问是"数据哪来的"。答案要放在一伸手就能点到的地方，而不是藏在 README 里 |
+| 结果页「导出数据」 | 数据只在 localStorage，清一次缓存就没了；找人实测时也让对方一键把数据发回来 |
+| 第 1 步「导入数据」 | 换设备恢复，或者把别人给的数据导进来复现问题 |
+| 体验模式 `?test=1` | 不预填示例、用自己的存档键。把带 test=1 的链接发给被测的人，他看到的是一个干净的空应用 |
+| 分享卡片 `public/og.png` | 发到微信群里没有预览图，点击率差一半 |
+| 埋点开关（默认关） | `services/analytics.js` 里填了 provider 才会发请求；只记录"走到哪一步"，不记录任何输入内容 |
+
+> 部署时只有一处要改：`index.html` 里 `og:image` 现在写的是相对路径 `./og.png`，
+> 上 CDN 后请换成绝对地址（微信和多数爬虫不认相对路径）。
+
+完整清单见 [docs/上线清单.md](docs/上线清单.md)（验收、真机、隐私、回收数据的口径都在里面）。
 
 ## 已知简化
 
@@ -189,9 +216,10 @@ scripts/shot.mjs           整页截图（走 CDP，不用装 playwright）
 
 ## 版本与变更
 
-当前版本 **1.8.0**。完整的变更记录见 [CHANGELOG.md](CHANGELOG.md)：从 1.0.0 的三步 Demo，
+当前版本 **1.9.0**。完整的变更记录见 [CHANGELOG.md](CHANGELOG.md)：从 1.0.0 的三步 Demo，
 到 1.1.0 权重校准、1.2.0 等价月薪，1.3.0 交互打磨、1.4.0 深度测评与 P0 修复、1.5.0 遗留清理、
-1.6.0 从聊天记录导入，再到 1.7.0 把更新记录搬进页面。
+1.6.0 从聊天记录导入、1.7.0 把更新记录搬进页面、1.8.0 稳定性维度与三张教练卡，
+再到 1.9.0 的"上线前的几件小事"。
 
 git 历史是按模块整理的（骨架 → 数据 → 领域层 → UI → 校准与折算 → 测试探针 → 文档 → 导入 → 更新记录），
 不是逐日提交——这个项目是先写完再补的版本管理，如实记在这里。

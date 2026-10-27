@@ -1,6 +1,7 @@
 import { h, ICONS, num, paintRange, toast } from './dom.js';
 import { store } from './store.js';
 import { openImport } from './import.js';
+import { openImportData } from './dataio.js';
 import { CITIES, INDUSTRIES, CITY_MAP } from '../data/cities.js';
 import { EMPLOYER_TYPES, EMPLOYMENTS, matchEmployer } from '../data/employers.js';
 import { TIER_LABELS, completeness, isBlank, offerCityName } from '../domain/offers.js';
@@ -361,6 +362,17 @@ export function renderStep1(root) {
         attrs: { type: 'button' },
         text: '从聊天记录导入',
         on: { click: () => openImport() },
+      }),
+      h('button', {
+        class: 'chip',
+        attrs: { type: 'button' },
+        text: '导入数据',
+        on: {
+          click: () =>
+            openImportData((data) => {
+              if (!store.importState(data)) toast('这份数据不完整，至少要两个 Offer');
+            }),
+        },
       }),
       h('button', {
         class: `chip${store.state.demo === 'full' ? ' on' : ''}`,

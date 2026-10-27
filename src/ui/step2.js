@@ -139,7 +139,7 @@ export function renderStep2(root) {
     h(
       'div',
       { class: 'card weight-card' },
-      h('div', { class: 'card-h' }, h('h3', {}, '四个维度，谁更重要'), h('span', { class: 'card-sub', text: '0 = 完全不在乎，100 = 极其重要' })),
+      h('div', { class: 'card-h' }, h('h3', {}, '五个维度，谁更重要'), h('span', { class: 'card-sub', text: '0 = 完全不在乎，100 = 极其重要' })),
       h('div', { class: 'w-list' }, rows),
     ),
     h('div', { class: 'card pv-card' }, preview),

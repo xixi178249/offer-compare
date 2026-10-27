@@ -1,7 +1,7 @@
 /**
  * 报告页里的两块"新东西"：
  *   1) calibrationCard —— 自评权重 vs 10 次选择反推出来的权重，并允许一键切换用哪套算结论
- *   2) moneyCard      —— 把四维分差折算成"每月差多少钱"
+ *   2) moneyCard      —— 把五维分差折算成"每月差多少钱"
  */
 import { h } from './dom.js';
 import { store } from './store.js';
@@ -163,7 +163,7 @@ export function moneyCard(A, B, weights) {
       h('b', {}, `${Math.abs(A.score - B.score).toFixed(1)} 分`),
       '，如果只谈钱，相当于每月多拿 ',
       h('b', { class: 'pos' }, yuan(Math.abs(eq.net))),
-      '。四个维度各占多少，见下表。',
+      '。五个维度各占多少，见下表。',
     ),
     h(
       'table',

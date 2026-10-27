@@ -13,6 +13,16 @@ export const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__
 
 export const RELEASES = [
   {
+    version: '1.9.0',
+    title: '上线前的几件小事',
+    points: [
+      '加了「数据从哪来」页：每个数字的来源、截止时间、以及我做不到什么，页脚一点就能看',
+      '结果页可以导出成 JSON，换设备能恢复，找人实测也不用截图了',
+      '新增体验模式 ?test=1：不预填示例、不碰你自己的存档，发链接给别人正好',
+      '首屏一句话说清它是什么、以及模型只出现在输入端、不参与打分',
+    ],
+  },
+  {
     version: '1.8.0',
     title: '稳定性维度 + 三张教练卡',
     points: [

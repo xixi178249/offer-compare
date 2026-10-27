@@ -1,0 +1,232 @@
+/* ---------------------------------------------------------------
+   1.9.0 新增：上线前的几件小事（首屏说明、数据口径、导入导出、体验模式）
+   单独一个文件，方便和主样式对照着看。
+   --------------------------------------------------------------- */
+
+.hero {
+  margin-top: 18px;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #fbfcff, #f6f8fe);
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.banner b {
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 14px;
+}
+
+.banner span {
+  line-height: 1.6;
+}
+
+.banner.test {
+  border-color: #d9defb;
+  background: linear-gradient(180deg, #f4f6ff, #eef1ff);
+}
+
+.banner.test b {
+  color: var(--accent-ink);
+}
+
+/* 页脚链接 */
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0 6px;
+}
+
+.foot-link {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+  border-bottom: 1px dashed var(--line);
+}
+
+.foot-link:hover {
+  color: var(--accent-ink);
+  border-bottom-color: var(--accent);
+}
+
+/* 数据口径弹层 */
+.modal.about-modal {
+  max-width: 720px;
+}
+
+.about-tabs {
+  margin: 14px 0 4px;
+}
+
+.about-lede {
+  margin: 12px 0 10px;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+
+.src-list,
+.limit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.src-item {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fcfdff;
+}
+
+.src-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.src-head b {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.src-kind {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--line-2);
+  color: var(--ink-2);
+}
+
+.src-kind.public {
+  background: var(--ok-soft);
+  color: #0b7c70;
+}
+
+.src-kind.estimate {
+  background: var(--warn-soft);
+  color: #8a5a12;
+}
+
+.src-kind.rule {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.src-date {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.src-detail {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.72;
+  color: var(--ink-2);
+}
+
+.limit-list li {
+  position: relative;
+  padding: 10px 14px 10px 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fcfdff;
+  font-size: 12.8px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.limit-list li::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 17px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.65;
+}
+
+/* 导入弹层 */
+.modal-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.file-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.file-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.modal-status:empty {
+  display: none;
+}
+
+.modal-status {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.modal-status.is-error {
+  color: var(--danger);
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .banner {
+    font-size: 12.5px;
+    padding: 11px 13px;
+  }
+
+  .modal.about-modal {
+    max-width: 100%;
+  }
+
+  .src-head {
+    gap: 6px;
+  }
+}

@@ -9,6 +9,9 @@ import { renderRadar, SERIES_COLORS } from './radar.js';
 import { renderBalance } from './balance.js';
 import { calibrationCard, moneyCard } from './insight.js';
 import { askCard, talkCard } from './coach.js';
+import { exportToText, downloadText, stamp } from '../services/share.js';
+import { track, EVENTS } from '../services/analytics.js';
+import { APP_VERSION } from '../data/changelog.js';
 
 const short = (t, n = 12) => (t.length > n ? `${t.slice(0, n)}…` : t);
 
@@ -241,7 +244,7 @@ export function renderReport(root) {
   );
 
   /* 排名 + 雷达 */
-  const grid = h('div', { class: 'rep-grid' }, rankCard(rows, SERIES_COLORS), h('section', { class: 'card radar-card' }, h('div', { class: 'card-h' }, h('h3', {}, '四维雷达'), h('span', { class: 'card-sub', text: '同一把尺子，看谁在哪一维凸出' })), renderRadar(rows)));
+  const grid = h('div', { class: 'rep-grid' }, rankCard(rows, SERIES_COLORS), h('section', { class: 'card radar-card' }, h('div', { class: 'card-h' }, h('h3', {}, '五维雷达'), h('span', { class: 'card-sub', text: '同一把尺子，看谁在哪一维凸出' })), renderRadar(rows)));
 
   /* 缺月薪的 Offer：列出来，但不给分 */
   const skipped = ranked.skipped ?? [];
@@ -345,6 +348,25 @@ export function renderReport(root) {
   const actions = h(
     'div',
     { class: 'rep-actions' },
+    h(
+      'button',
+      {
+        class: 'btn ghost',
+        attrs: { type: 'button', title: '导出一份 JSON：换设备恢复，或者发给帮你做测试的人' },
+        on: {
+          click: () => {
+            downloadText(
+              exportToText(state, { rows, margin: report.margin, isTie: report.isTie }, APP_VERSION),
+              'offer-compare-' + stamp() + '.json',
+            );
+            track(EVENTS.exportData, { offers: rows.length });
+            toast('已导出：表、权重和这次的排名都在里面');
+          },
+        },
+      },
+      h('span', { class: 'btn-ic', html: ICONS.download || ICONS.copy }),
+      h('span', { text: '导出数据' }),
+    ),
     h(
       'button',
       {

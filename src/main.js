@@ -1,16 +1,19 @@
 import './styles.css';
+import './styles-more.css';
 import { h, clear } from './ui/dom.js';
-import { store } from './ui/store.js';
+import { store, TEST_MODE } from './ui/store.js';
 import { isBlank } from './domain/offers.js';
 import { renderStep1 } from './ui/step1.js';
 import { renderStep2 } from './ui/step2.js';
 import { renderCalibrate } from './ui/calibrate.js';
 import { renderReport } from './ui/report.js';
 import { versionBadge, announceUpdate } from './ui/changelog.js';
+import { openAbout } from './ui/about.js';
+import { initAnalytics, track, EVENTS } from './services/analytics.js';
 
 const STEPS = [
   { id: 1, name: '录入 Offer', hint: '城市与待遇' },
-  { id: 2, name: '设定偏好', hint: '四个维度' },
+  { id: 2, name: '设定偏好', hint: '五个维度' },
   { id: 3, name: '校准权重', hint: '10 次选择' },
   { id: 4, name: '看结果', hint: '排名与解释' },
 ];
@@ -79,7 +82,34 @@ const footer = h(
   { class: 'site-foot wrap' },
   h('p', {}, '决策辅助工具，不替代你自己的判断。分数是把你给的权重算清楚，选择权始终在你。'),
   h('p', { class: 'muted' }, '所有计算在浏览器本地完成，不上传任何数据；城市中位数等基准为公开数据估算，仅用于展示相对差异。'),
+  h(
+    'div',
+    { class: 'foot-links' },
+    h('button', { class: 'foot-link', attrs: { type: 'button' }, text: '数据从哪来', on: { click: () => openAbout('sources') } }),
+    h('button', { class: 'foot-link', attrs: { type: 'button' }, text: '我做不到的', on: { click: () => openAbout('limits') } }),
+    h('button', { class: 'foot-link', attrs: { type: 'button' }, text: '隐私', on: { click: () => openAbout('privacy') } }),
+  ),
   versionBadge(),
+);
+
+/* ------------------------------ 首屏 ------------------------------ */
+
+const hero = h(
+  'section',
+  { class: 'hero wrap' },
+  TEST_MODE
+    ? h(
+        'div',
+        { class: 'banner test' },
+        h('b', {}, '体验模式'),
+        h('span', {}, '没有预填示例，也不会碰你自己的存档。填两份 Offer 走完四步，大约 8 分钟。'),
+      )
+    : h(
+        'div',
+        { class: 'banner' },
+        h('b', {}, '把几个 Offer 拆成五个能比较的数字'),
+        h('span', {}, '收入 · 时间 · 居住 · 成长 · 稳定。打分全在本地算；模型只在输入端可选出现，不参与评分。'),
+      ),
 );
 
 /* ------------------------------ 渲染 ------------------------------ */
@@ -109,8 +139,19 @@ store.subscribe((_state, reason) => {
 
 document.addEventListener('offer-change', () => paintNav(store.state.step));
 
-app.append(topbar, stage, footer);
+app.append(topbar, hero, stage, footer);
 render();
 
 // 版本变了就冒一句提示，告诉老用户"这次改了什么"，而不是怀疑自己记错了。
 announceUpdate();
+
+// 统计默认关着，部署者自己填了 provider 才会发请求（见 services/analytics.js）。
+initAnalytics();
+track(EVENTS.land, { test: TEST_MODE ? 1 : 0 });
+const seen = new Set();
+store.subscribe((s) => {
+  if (s.step === 4 && !seen.has('report')) {
+    seen.add('report');
+    track(EVENTS.reportView, { offers: s.offers.length });
+  }
+});

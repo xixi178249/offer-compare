@@ -3,9 +3,26 @@ import { PROFILE_PAIRS } from '../data/profiles.js';
 import { createOffer } from '../domain/offers.js';
 import { fitWeights, consistencyOf } from '../domain/calibrate.js';
 
-const KEY = 'offer-compare:v2';
-const LEGACY_KEY = 'offer-compare:v1';
 const STEPS = [1, 2, 3, 4];
+
+/**
+ * 体验 / 实测模式（?test=1）：
+ *   - 不预填示例，开局就是两张空表；
+ *   - 用自己的存档键，不碰你平时的数据。
+ * 把 ...?test=1 发给被测的人，他看到的是一个干净的空白应用。
+ */
+function detectTestMode() {
+  try {
+    if (new URLSearchParams(location.search).get('test') === '1') return true;
+    return new URLSearchParams(location.hash.replace(/^#/, '')).get('test') === '1';
+  } catch {
+    return false;
+  }
+}
+
+export const TEST_MODE = detectTestMode();
+const KEY = TEST_MODE ? 'offer-compare:v2:test' : 'offer-compare:v2';
+const LEGACY_KEY = 'offer-compare:v1';
 
 function emptyElicit() {
   return { choices: [], done: false, accuracy: null, consistency: null, samples: 0 };
@@ -14,14 +31,16 @@ function emptyElicit() {
 function initialState() {
   return {
     step: 1,
-    offers: DEMO_OFFERS.map((o) => createOffer(o)),
+    offers: TEST_MODE
+      ? [createOffer({ cityId: 'hangzhou' }, 't1'), createOffer({ cityId: 'shenzhen' }, 't2')]
+      : DEMO_OFFERS.map((o) => createOffer(o)),
     selfWeights: { ...DEFAULT_WEIGHTS },
     fittedWeights: null,
     weightSource: 'self',
     weights: { ...DEFAULT_WEIGHTS },
     persona: 'balanced',
     pair: null,
-    demo: 'full',
+    demo: TEST_MODE ? 'test' : 'full',
     elicit: emptyElicit(),
   };
 }
@@ -112,7 +131,7 @@ function read() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return applyHash(normalize(JSON.parse(raw)));
-    const legacy = readLegacy();
+    const legacy = TEST_MODE ? null : readLegacy();
     const state = applyHash(legacy ? normalize(legacy) : initialState());
     if (legacy) localStorage.setItem(KEY, JSON.stringify(state));
     return state;
@@ -287,6 +306,33 @@ export const store = {
     this.state.demo = kind;
     this.state.pair = null;
     this.commit('structure');
+  },
+
+  /** 导入：用一份校验过的数据替换当前状态（两个以上 offer 才算数） */
+  importState(data) {
+    if (!data || !Array.isArray(data.offers) || data.offers.length < 2) return false;
+    this.state.offers = data.offers.map((o) => createOffer(o));
+    if (data.selfWeights) this.state.selfWeights = { ...this.state.selfWeights, ...data.selfWeights };
+    this.state.fittedWeights = data.fittedWeights ? { ...data.fittedWeights } : null;
+    this.state.weightSource = data.weightSource === 'fitted' && this.state.fittedWeights ? 'fitted' : 'self';
+    if (data.elicit && typeof data.elicit === 'object') {
+      this.state.elicit = {
+        ...emptyElicit(),
+        ...data.elicit,
+        choices: Array.isArray(data.elicit.choices) ? data.elicit.choices : [],
+      };
+    }
+    this.syncWeights();
+    this.state.pair = null;
+    this.state.demo = 'custom';
+    this.state.step = 1;
+    this.commit('structure');
+    try {
+      history.replaceState(null, '', '#step=1');
+    } catch {
+      /* file:// 下忽略 */
+    }
+    return true;
   },
 
   reset() {
