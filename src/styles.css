@@ -1067,3 +1067,63 @@ select.inp option { color: var(--ink); }
   .modal-actions { flex-direction: column; align-items: stretch; gap: 8px; }
   .ext-foot { flex-direction: column; align-items: stretch; gap: 10px; }
 }
+
+/* ---------------------------- 版本与更新记录 ---------------------------- */
+
+/* 页脚那一行：v1.6.0 · 更新记录 + 「新」标记 */
+.ver-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.ver-no { font-family: var(--mono); letter-spacing: 0.01em; }
+.ver-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: #cfd5e6;
+  text-underline-offset: 3px;
+}
+.ver-btn:hover { color: var(--accent-ink); text-decoration-color: currentColor; }
+.ver-dot {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+/* 更新记录弹层 */
+.log-modal { max-height: min(78vh, 720px); overflow: auto; }
+.log-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.log-item {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fbfcff;
+}
+.log-item.is-current { border-color: #c3c9ff; background: linear-gradient(180deg, #f4f5ff, #fff); box-shadow: 0 1px 2px rgba(79, 93, 255, 0.08); }
+.log-head { display: flex; align-items: center; gap: 9px; }
+.log-v { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+.log-item.is-current .log-v { color: var(--accent-ink); }
+.log-t { font-size: 14px; font-weight: 650; color: var(--ink); }
+.log-head .badge { margin-left: auto; }
+.log-pts { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.log-pts li { font-size: 12.5px; line-height: 1.65; color: var(--ink-2); }
+.log-pts li::marker { color: var(--ink-3); }
+
+@media (max-width: 760px) {
+  .log-head .badge { display: none; }
+  .log-item { padding: 11px 12px; }
+}

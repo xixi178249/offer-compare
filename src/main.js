@@ -6,6 +6,7 @@ import { renderStep1 } from './ui/step1.js';
 import { renderStep2 } from './ui/step2.js';
 import { renderCalibrate } from './ui/calibrate.js';
 import { renderReport } from './ui/report.js';
+import { versionBadge, announceUpdate } from './ui/changelog.js';
 
 const STEPS = [
   { id: 1, name: '录入 Offer', hint: '城市与待遇' },
@@ -78,6 +79,7 @@ const footer = h(
   { class: 'site-foot wrap' },
   h('p', {}, '决策辅助工具，不替代你自己的判断。分数是把你给的权重算清楚，选择权始终在你。'),
   h('p', { class: 'muted' }, '所有计算在浏览器本地完成，不上传任何数据；城市中位数等基准为公开数据估算，仅用于展示相对差异。'),
+  versionBadge(),
 );
 
 /* ------------------------------ 渲染 ------------------------------ */
@@ -109,3 +111,6 @@ document.addEventListener('offer-change', () => paintNav(store.state.step));
 
 app.append(topbar, stage, footer);
 render();
+
+// 版本变了就冒一句提示，告诉老用户"这次改了什么"，而不是怀疑自己记错了。
+announceUpdate();

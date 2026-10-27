@@ -7,6 +7,25 @@
 
 ---
 
+## [1.7.0] - 更新记录进页面
+
+### 新增
+
+- **页脚版本行 + 更新记录弹层**：`v1.7.0 · 更新记录`，点开是全部版本的"用户视角"变更条目，当前版本高亮；未读时旁边有一个「新」标记，点开后就地消失。（`src/ui/changelog.js`）
+- **版本号注入**：`vite.config.js` 用 `createRequire` 读 `package.json`，经 `define.__APP_VERSION__` 注入，页面上显示的就是发布版本，不靠手抄。（`vite.config.js`）
+- **首屏升级提示**：本地已有旧版本记录的老用户打开时看到一行 `已更新到 vX.Y.Z · 这次改了什么`；第一次来的用户不打扰。（`src/ui/changelog.js` `announceUpdate()`）
+- `src/data/changelog.js`：`APP_VERSION` / `RELEASES` / `LATEST`，把"这次改了什么"的数据从代码里拆出来，改为只编辑一个数组。
+
+### 设计
+
+- **每次更新都要让页面上看得见**：写进 README 的「发布流程」——升 `package.json` 版本 → 加一条 `RELEASES` → 补 `CHANGELOG.md`。改功能不等于发版。
+- 两个 localStorage 键分工：`opened-version` 控制「新」标记，`seen-version` 控制首屏提示——标记会一直留着直到你点开，提示只出现一次。
+
+### 变更
+
+- `styles.css` 新增 `.ver-line / .ver-no / .ver-btn / .ver-dot / .log-*` 约 55 行；弹层最高 78vh 内部滚动，760px 下隐藏"当前版本"徽章避免挤压标题。
+- **第一次来的访客不挂「新」标记**：模块加载时用 `FIRST_VISIT = !seen-version && !opened-version` 判断，标记只留给升级上来的老用户——否则新人一进门就顶着一个「新」，观感像营销弹窗。CDP 实测四种身份：新访客无标记无提示 / 老用户有标记有提示 / 点开后标记消失且写盘 / 二次访问彻底安静。
+
 ## [1.6.0] - 输入层接入 LLM
 
 ### 新增

@@ -1,7 +1,7 @@
 {
   "name": "offer-compare",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "description": "Offer Compare · AI 城市 Offer 决策辅助系统（纯前端逆向重建 Demo）",
   "scripts": {
