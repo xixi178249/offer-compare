@@ -1,15 +1,62 @@
 /**
- * 唯一会联网的地方：调用 OpenAI 兼容的 /chat/completions 做信息抽取。
+ * 唯一会联网的地方：调用 OpenAI 兼容的 /chat/completions。
  *
  * 三条硬约束（写在这里，免得以后自己忘了）：
  *   1. 这个项目没有服务器。请求是浏览器直连模型厂商，密钥只存在本机 localStorage；
  *      所以任何"帮你代调"的想法都会把用户的密钥塞进别人的日志里。
- *   2. 模型只做抽取，不参与打分。要让结果可复现、可解释，打分必须是纯函数。
- *   3. 没有密钥时整个功能优雅退化成手填——和这个项目其他地方的 Fallback 一个思路。
+ *   2. 模型不参与打分。分数链路（权重归一 → 维度分 → 排名 → 反事实）必须是纯函数，
+ *      同输入同输出。模型只做两件事：把中文抽成字段，把算完的结论换个人话。
+ *   3. 没有密钥时每个功能都要优雅退化成模板——和这个项目其他地方的 Fallback 一个思路。
+ *
+ * 1.8.0 起这里只提供通用的 chat()，每个功能自己的提示词在 services/narrate.js，
+ * 抽取的提示词在 domain/extract.js。功能清单见 LLM_FEATURES。
  */
 import { buildMessages, parseModelJson } from '../domain/extract.js';
 
 const KEY = 'offer-compare:llm';
+
+/**
+ * 模型在这套系统里能做的四件事。每个功能单独可关、单独超时、单独降级。
+ * scene 只是给界面分组用的标签，不参与逻辑。
+ */
+export const LLM_FEATURES = {
+  extract: {
+    id: 'extract',
+    name: '从聊天记录抽字段',
+    scene: '输入',
+    json: true,
+    temperature: 0,
+    maxTokens: 900,
+    fallback: '没有密钥也能手填，只是慢一点。',
+  },
+  questions: {
+    id: 'questions',
+    name: '给 HR 的问题清单',
+    scene: '输出',
+    json: true,
+    temperature: 0.3,
+    maxTokens: 800,
+    fallback: '没有密钥时给的是模板问题，照样能问。',
+  },
+  audience: {
+    id: 'audience',
+    name: '换个人讲一遍',
+    scene: '输出',
+    json: true,
+    temperature: 0.5,
+    maxTokens: 900,
+    fallback: '没有密钥时给的是模板措辞，结论一字不改。',
+  },
+  negotiate: {
+    id: 'negotiate',
+    name: '谈薪邮件',
+    scene: '输出',
+    json: false,
+    temperature: 0.4,
+    maxTokens: 900,
+    fallback: '没有密钥时给的是填空模板，数字都算好了。',
+  },
+};
 
 export const PROVIDERS = {
   deepseek: {
@@ -74,6 +121,10 @@ export function resolveEndpoint(cfg) {
   return { base, model, provider: preset, ready: Boolean(base && model && cfg.key) };
 }
 
+export function isReady(cfg) {
+  return resolveEndpoint({ ...loadConfig(), ...(cfg || {}) }).ready;
+}
+
 const ERROR_TEXT = {
   400: '请求被拒绝：可能是模型名写错，或该服务不支持 json 输出',
   401: '密钥无效或已过期',
@@ -107,10 +158,19 @@ async function post(endpoint, key, body, signal) {
 }
 
 /**
- * 抽一次。失败会抛出带人话 message 的 Error，调用方直接展示即可。
- * 注意：不要在异常里带上 key。
+ * 通用调用。所有功能都从这里走，方便统一限时、统一错误话术、统一记账。
+ *
+ * @param {object} opts
+ * @param {Array<{role:string,content:string}>} opts.messages
+ * @param {boolean} [opts.json] 要模型输出 JSON（自动带 response_format，400 时自动去掉重试）
+ * @param {number} [opts.temperature]
+ * @param {number} [opts.maxTokens]
+ * @param {object} [opts.config] 覆盖已存的接口配置（评测脚本用）
+ * @param {number} [opts.timeoutMs]
+ * @returns {Promise<{content:string, data:any, usage:any, ms:number, model:string}>}
  */
-export async function extractFields(text, opts = {}) {
+export async function chat(opts = {}) {
+  const feature = opts.feature ? LLM_FEATURES[opts.feature] : null;
   const cfg = { ...loadConfig(), ...(opts.config || {}) };
   const endpoint = resolveEndpoint(cfg);
   if (!endpoint.ready) {
@@ -119,18 +179,19 @@ export async function extractFields(text, opts = {}) {
     throw err;
   }
 
-  const messages = buildMessages(text, opts);
+  const json = opts.json ?? feature?.json ?? false;
   const body = {
     model: endpoint.model,
-    messages,
-    temperature: 0,
-    max_tokens: 900,
+    messages: opts.messages || [],
+    temperature: opts.temperature ?? feature?.temperature ?? 0.3,
+    max_tokens: opts.maxTokens ?? feature?.maxTokens ?? 800,
     stream: false,
-    response_format: { type: 'json_object' },
   };
+  if (json) body.response_format = { type: 'json_object' };
 
+  const timeoutMs = opts.timeoutMs ?? 60000;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 60000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   const started = Date.now();
   try {
     let data;
@@ -138,7 +199,7 @@ export async function extractFields(text, opts = {}) {
       data = await post(endpoint.base, cfg.key, body, controller.signal);
     } catch (err) {
       // 有些兼容实现不认 response_format，去掉再试一次
-      if (err.status === 400) {
+      if (err.status === 400 && body.response_format) {
         const { response_format: _omit, ...loose } = body;
         data = await post(endpoint.base, cfg.key, loose, controller.signal);
       } else {
@@ -146,16 +207,24 @@ export async function extractFields(text, opts = {}) {
       }
     }
     const content = data?.choices?.[0]?.message?.content ?? '';
+    let parsed = null;
+    if (json) {
+      try {
+        parsed = parseModelJson(content);
+      } catch {
+        parsed = null;
+      }
+    }
     return {
-      payload: parseModelJson(content),
-      raw: content,
+      content,
+      data: parsed,
       usage: data?.usage || null,
       ms: Date.now() - started,
       model: endpoint.model,
     };
   } catch (err) {
     if (err.name === 'AbortError') {
-      const timeout = new Error('等太久了（60 秒），可能是网络或模型服务的问题');
+      const timeout = new Error(`等太久了（${Math.round(timeoutMs / 1000)} 秒），可能是网络或模型服务的问题`);
       timeout.code = 'TIMEOUT';
       throw timeout;
     }
@@ -168,4 +237,27 @@ export async function extractFields(text, opts = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * 抽一次。失败会抛出带人话 message 的 Error，调用方直接展示即可。
+ * 注意：不要在异常里带上 key。
+ */
+export async function extractFields(text, opts = {}) {
+  const messages = buildMessages(text, opts);
+  const out = await chat({
+    messages,
+    feature: 'extract',
+    json: true,
+    temperature: 0,
+    maxTokens: 900,
+    config: opts.config,
+    timeoutMs: opts.timeoutMs ?? 60000,
+  });
+  if (!out.data) {
+    const err = new Error('模型没返回 JSON，重试一次试试');
+    err.code = 'BAD_JSON';
+    throw err;
+  }
+  return { payload: out.data, raw: out.content, usage: out.usage, ms: out.ms, model: out.model };
 }

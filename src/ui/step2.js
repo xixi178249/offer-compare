@@ -5,7 +5,7 @@ import { DIM_KEYS, normalizeWeights, rankOffers } from '../domain/scoring.js';
 import { offerTitle, offerCityName } from '../domain/offers.js';
 import { SERIES_COLORS } from './radar.js';
 
-const DIM_ICON = { income: ICONS.piggy, time: ICONS.clock, living: ICONS.home, growth: ICONS.trend };
+const DIM_ICON = { income: ICONS.piggy, time: ICONS.clock, living: ICONS.home, growth: ICONS.trend, stability: ICONS.shield };
 
 export function renderStep2(root) {
   const weights = { ...store.state.selfWeights };

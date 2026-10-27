@@ -12,7 +12,10 @@ import {
   normalizeExtraction,
   parseModelJson,
   EXTRACT_FIELDS,
+  coerceScore,
+  coerceEnum,
 } from '../src/domain/extract.js';
+import { EMPLOYER_TYPES, EMPLOYMENTS } from '../src/data/employers.js';
 
 let pass = 0;
 let fail = 0;
@@ -131,6 +134,42 @@ ok('依据在原文里找不到时降级成待确认', madeUpField.status === 'l
 ok('降级会写明原因', madeUp.issues.some((i) => /依据没能在原文里找到/.test(i.text)));
 ok('降级但值仍保留，交给人判断', madeUp.patch.bonusAnnual === 60000);
 ok('没传原文时不做核对（不误伤）', normalizeExtraction({ fields: { bonusAnnual: { value: 1, confidence: 0.9, evidence: '随便' } } }).fields.find((f) => f.key === 'bonusAnnual').evidenceOk === null);
+
+/* ---------- [8] 主观字段：0–100 打分、枚举、来源标记 ---------- */
+console.log('\n[8] 主观字段与来源');
+
+ok('7/10 换算成 70 分', coerceScore('7/10').value === 70);
+ok('0.62 换算成 62 分', coerceScore('0.62').value === 62);
+ok('“七成”换算成 70 分', coerceScore('七成').value === 70);
+ok('超过 100 被夹到 100', coerceScore('120').value === 100);
+ok('负数夹到 0', coerceScore('-8').value === 0);
+ok('认不出时不瞎给分', coerceScore('还行吧').value === null);
+
+ok('“央企”映射到 soe-central', coerceEnum('央企', EMPLOYER_TYPES) .value === 'soe-central');
+ok('“国家电网”这类具体单位也能归到央企', normalizeExtraction({ fields: { employerType: { value: '国家电网', confidence: 0.9, evidence: '国家电网' } } }, '国家电网').patch.employerType === 'soe-central');
+ok('“编制内”映射到 bianzhi', coerceEnum('编制内', EMPLOYMENTS).value === 'bianzhi');
+ok('对不上就留空并说明', coerceEnum('外星单位', EMPLOYER_TYPES).value === null);
+
+const subj = normalizeExtraction(
+  {
+    fields: {
+      baseMonthly: { value: '15k', confidence: 0.95, evidence: 'base 15k' },
+      roleFit: { value: '7/10', confidence: 0.9, evidence: '这段业务你之前做过' },
+      teamQuality: { value: 62, confidence: 0.7, evidence: '团队 8 个人' },
+      employerType: { value: '央企', confidence: 0.9, evidence: '我们是央企' },
+      employment: { value: '编制内', confidence: 0.9, evidence: '编制内' },
+    },
+  },
+  'base 15k，这段业务你之前做过；团队 8 个人；我们是央企，编制内。',
+);
+
+ok('主观字段能落进 patch', subj.patch.roleFit === 70 && subj.patch.teamQuality === 62);
+ok('枚举字段落成 id', subj.patch.employerType === 'soe-central' && subj.patch.employment === 'bianzhi');
+ok('patch 带 fieldSource 来源表', subj.patch.fieldSource && subj.patch.fieldSource.roleFit === 'llm');
+ok('数出主观推断条数', subj.subjective === 4);
+ok('主观字段在结果里带 subjective 标记', subj.fields.find((f) => f.key === 'employerType').subjective === true);
+ok('枚举字段显示中文名而不是 id', subj.fields.find((f) => f.key === 'employerType').display === '央企');
+ok('打分字段显示带单位', subj.fields.find((f) => f.key === 'roleFit').display === '70 分');
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
 if (fail) process.exit(1);

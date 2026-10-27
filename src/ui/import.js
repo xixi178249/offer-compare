@@ -133,6 +133,13 @@ export function openImport() {
           h('span', { class: 'ext-k', text: f.label }),
           h('span', { class: 'ext-v', text: f.display }),
           h('span', { class: `ext-tag ${STATUS_TEXT[f.status]?.cls || 'gray'}`, text: STATUS_TEXT[f.status]?.text || f.status }),
+          f.subjective
+            ? h('span', {
+                class: 'ext-tag info',
+                text: '推断',
+                attrs: { title: '这一项是模型根据原文信号推断的，不是原文里的数字；填进去之后表单里会标出来。' },
+              })
+            : null,
           f.evidence ? h('span', { class: 'ext-ev', text: f.evidence, attrs: { title: f.evidence } }) : null,
         ),
       );
@@ -164,7 +171,12 @@ export function openImport() {
       h(
         'div',
         { class: 'ext-foot' },
-        h('span', { class: 'ext-note', text: '低置信度的值会用黄标提醒，请对着原文核一遍再往下走。' }),
+        h('span', {
+          class: 'ext-note',
+          text: res.subjective
+            ? `标了「推断」的 ${res.subjective} 项（岗位匹配 / 团队氛围 / 单位性质 / 用工性质）是模型读出来的判断，不是原文数字，请重点核这几项。`
+            : '低置信度的值会用黄标提醒，请对着原文核一遍再往下走。',
+        }),
         applyBtn,
       ),
     );

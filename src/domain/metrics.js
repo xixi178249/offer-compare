@@ -1,5 +1,6 @@
 import { resolveOffer } from './offers.js';
 import { CITY_MAP } from '../data/cities.js';
+import { stabilitySubs } from './stability.js';
 
 /**
  * 指标层：把"一个 Offer"翻译成 14 个可比较的子指标
@@ -278,6 +279,10 @@ export function computeMetrics(offer) {
     status: r.status.teamQuality,
     note: '直属 leader、组内水位、能不能学到东西（自评）',
   });
+
+  /* 第 5 维：稳定性。四个子指标来自单位性质 / 用工性质 / 收入结构 / 落户难度，
+     全部可追溯到用户填的字段或公开名录，没有一项是"感觉这家公司稳"。 */
+  subs.push(...stabilitySubs(r));
 
   return {
     resolved: r,

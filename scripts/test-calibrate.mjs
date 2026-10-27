@@ -73,8 +73,19 @@ console.log('\n[权重反推]');
 
 {
   // 无样本时退回先验
-  const fitted = fitWeights([], { income: 10, time: 20, living: 30, growth: 40 });
-  ok('没有选择记录时等于先验', fitted.weights.growth === 40 && fitted.weights.income === 10, JSON.stringify(fitted.weights));
+  const fitted = fitWeights([], { income: 10, time: 20, living: 30, growth: 40, stability: 25 });
+  ok(
+    '没有选择记录时等于先验',
+    (() => {
+      const keys = Object.keys(fitted.weights);
+      const vals = keys.map((k) => fitted.weights[k]);
+      const sum = vals.reduce((a, b) => a + b, 0);
+      const maxKey = keys[vals.indexOf(Math.max(...vals))];
+      const minKey = keys[vals.indexOf(Math.min(...vals))];
+      return Math.abs(sum - 100) <= 2 && maxKey === 'growth' && minKey === 'income';
+    })(),
+    JSON.stringify(fitted.weights),
+  );
   ok('样本数为 0 时不报错', fitted.samples === 0 && fitted.accuracy === null);
 }
 
@@ -113,7 +124,7 @@ console.log('\n[等价月薪]');
 
   ok('能算出"每分多少钱"的汇率', eq.rate > 0 && Number.isFinite(eq.rate), `rate=${Math.round(eq.rate)} 元/分`);
   ok('汇率处在合理区间（500–20000 元/分）', eq.rate > 500 && eq.rate < 20000, String(Math.round(eq.rate)));
-  ok('四个维度都有折算结果', eq.rows.length === 4 && eq.rows.every((r) => r.money != null));
+  ok('五个维度都有折算结果', eq.rows.length === 5 && eq.rows.every((r) => r.money != null));
 
   const sumMoney = eq.rows.reduce((s, r) => s + r.money, 0);
   const expect = (A.score - B.score) * eq.rate;

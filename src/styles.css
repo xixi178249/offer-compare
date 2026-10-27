@@ -1127,3 +1127,109 @@ select.inp option { color: var(--ink); }
   .log-head .badge { display: none; }
   .log-item { padding: 11px 12px; }
 }
+
+/* ==========================================================================
+   1.8.0 — 结果页的两张"教练卡"（A 问题清单 / B+C 话术与谈薪）
+   风格沿用 .card：白底、18px 圆角、细边框；内部只用灰阶 + 维度色点缀。
+   ========================================================================== */
+.coach-ask,
+.coach-talk { margin-top: 18px; }
+.coach-lede { margin: 2px 0 14px; color: var(--ink-2); font-size: 13.5px; line-height: 1.65; }
+.coach-hint { margin: 10px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+.coach-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.copy-sink { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; }
+
+/* —— 问题清单 —— */
+.q-groups { display: grid; gap: 16px; }
+.q-group { display: grid; gap: 8px; }
+.q-to {
+  font-size: 12px; font-weight: 650; letter-spacing: .04em; color: var(--ink-3);
+  text-transform: none;
+}
+.q-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.q-line {
+  display: flex; gap: 9px; align-items: flex-start;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: #fbfcfe; font-size: 13.5px; line-height: 1.6;
+}
+.q-dot {
+  flex: 0 0 auto; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%;
+  background: #c9cfe4;
+}
+.q-line.p1 { border-color: #d9dcf7; background: var(--accent-soft); }
+.q-line.p1 .q-dot { background: var(--accent); box-shadow: 0 0 0 3px rgba(79, 93, 255, .16); }
+.q-text { flex: 1 1 auto; color: var(--ink); }
+.q-why {
+  margin: 2px 0 0; padding-left: 16px; color: var(--ink-3); font-size: 12px; line-height: 1.6;
+  border-left: 2px solid var(--line-2);
+}
+
+/* 模型改写后的容器：和模板输出看起来必须不一样，用户要知道这是"被润色过"的 */
+.coach-out {
+  margin-top: 14px; padding: 14px 16px; border-radius: var(--radius-sm);
+  background: #f7f9ff; border: 1px solid #dfe4fb; font-size: 13.5px; line-height: 1.75;
+  white-space: pre-wrap; color: var(--ink);
+}
+.coach-out-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 8px; font-size: 12px; color: var(--ink-3);
+}
+.src-note { font-size: 12px; color: var(--ink-3); }
+.src-note.is-llm { color: var(--accent-ink); }
+
+/* —— 换个人讲 —— */
+.seg.talk-tabs { margin-bottom: 12px; }
+.talk-body { display: grid; gap: 10px; }
+.talk-headline { margin: 0; font-size: 15.5px; font-weight: 650; color: var(--ink); line-height: 1.5; }
+.talk-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.tp {
+  display: flex; gap: 9px; align-items: flex-start;
+  font-size: 13.5px; line-height: 1.65; color: var(--ink-2);
+}
+.tp-dot {
+  flex: 0 0 auto; width: 6px; height: 6px; margin-top: 8px; border-radius: 50%; background: #c9cfe4;
+}
+.tp.pro .tp-dot { background: var(--ok); }
+.tp.con .tp-dot { background: var(--danger); }
+.tp.fact .tp-dot { background: var(--accent); }
+.tp.warn .tp-dot { background: var(--warn); }
+.talk-caveat {
+  margin: 4px 0 0; padding: 9px 12px; border-radius: 10px;
+  background: var(--warn-soft); color: #8a5a12; font-size: 12.5px; line-height: 1.6;
+}
+
+/* —— 谈薪 —— */
+.neg-block {
+  margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-sm);
+  border: 1px dashed #cfd6ee; background: #fbfcff;
+  display: grid; gap: 12px;
+}
+.neg-h { font-size: 12px; font-weight: 650; color: var(--ink-3); letter-spacing: .04em; }
+.neg-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.neg-num { font-family: var(--mono); font-size: 25px; font-weight: 680; color: var(--accent-ink); letter-spacing: -.02em; }
+.neg-basis { font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
+.neg-asks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.neg-ask {
+  display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
+  font-size: 13px; color: var(--ink-2); line-height: 1.6;
+}
+.neg-ask b { color: var(--ink); font-weight: 650; }
+.neg-side { display: grid; gap: 4px; }
+.neg-walk { font-size: 12.5px; color: var(--ink-3); line-height: 1.6; }
+
+@media (max-width: 760px) {
+  .q-line { padding: 9px 10px; font-size: 13px; }
+  .neg-block { padding: 12px; }
+  .neg-num { font-size: 22px; }
+  .coach-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* 模型推断过的字段：卡头小标（和"待确认"黄标同一套语言，但用紫色区分"不是原文数字"） */
+.src-chip {
+  flex: 0 0 auto; margin-left: auto; align-self: center;
+  padding: 3px 9px; border-radius: 999px; font-size: 11.5px; line-height: 1.5;
+  color: #5b3fb8; background: #f2eefe; border: 1px solid #ded4fb; white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .src-chip { margin-left: 0; order: 9; }
+}

@@ -1,6 +1,6 @@
 import { h, svgEl as s, num } from './dom.js';
 import { tipOn } from './tip.js';
-import { DIM_MAP } from '../data/presets.js';
+import { DIM_MAP, DIMENSIONS } from '../data/presets.js';
 import { offerTitle, offerCityName } from '../domain/offers.js';
 
 const W = 460;
@@ -11,12 +11,24 @@ const R = 102;
 
 export const SERIES_COLORS = ['#4F5DFF', '#F97316', '#0FA97F', '#8B5CF6'];
 
-const AXES = [
-  { key: 'income', angle: -Math.PI / 2, label: '收入成本', anchor: 'middle', lx: 0, ly: -18 },
-  { key: 'growth', angle: 0, label: '职业成长', anchor: 'start', lx: 14, ly: 4 },
-  { key: 'time', angle: Math.PI / 2, label: '时间自由', anchor: 'middle', lx: 0, ly: 26 },
-  { key: 'living', angle: Math.PI, label: '居住舒适', anchor: 'end', lx: -14, ly: 4 },
-];
+/**
+ * 轴由 DIMENSIONS 生成：加第 5 维（稳定性）时这里自动变成五边形，
+ * 不用再手写角度。第一个维度固定在正上方，顺时针排。
+ */
+const AXES = DIMENSIONS.map((d, i) => {
+  const angle = -Math.PI / 2 + (i * Math.PI * 2) / DIMENSIONS.length;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const anchor = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end';
+  return {
+    key: d.id,
+    angle,
+    label: d.name,
+    anchor,
+    lx: anchor === 'middle' ? 0 : cos > 0 ? 14 : -14,
+    ly: Math.abs(cos) < 0.2 ? (sin > 0 ? 24 : -14) : 4,
+  };
+});
 
 const pt = (radius, angle) => ({ x: CX + Math.cos(angle) * radius, y: CY + Math.sin(angle) * radius });
 
@@ -33,17 +45,17 @@ function dimTip(row, dimKey) {
     <div class="tip-s"><b>${d.score.toFixed(1)}</b> / 100 · ${DIM_MAP[dimKey].name}</div>${subs}`;
 }
 
-/** 四维雷达图：一份 offer 一条多边形 */
+/** 雷达图：一份 offer 一条多边形，轴数跟着 DIMENSIONS 走 */
 export function renderRadar(rows) {
   const list = rows.slice(0, 4);
   const svg = s('svg', {
     viewBox: `0 0 ${W} ${H}`,
     class: 'radar-svg',
     role: 'img',
-    'aria-label': '四维雷达图',
+    'aria-label': `${DIMENSIONS.length} 维雷达图`,
   });
 
-  // 底纹：4 圈 + 4 轴
+  // 底纹：4 圈 + N 轴
   const grid = s('g', { class: 'grid' });
   for (const level of [0.25, 0.5, 0.75, 1]) {
     const points = AXES.map((a) => pt(R * level, a.angle))

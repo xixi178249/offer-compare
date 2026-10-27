@@ -1,4 +1,5 @@
 import { getCity, CITY_MAP } from '../data/cities.js';
+import { EMPLOYER_MAP, EMPLOYMENT_MAP } from '../data/employers.js';
 
 /**
  * Offer 的数据模型
@@ -50,6 +51,9 @@ export const EMPTY_OFFER = {
   roleFit: 60,
   teamQuality: 60,
   targetIndustry: 'internet',
+  // 稳定性（第 5 维）：这两项没有兜底，没填就是没填
+  employerType: null,
+  employment: null,
 };
 
 export function createOffer(patch = {}, id) {
@@ -199,6 +203,12 @@ export function resolveOffer(offer) {
   const teamQuality = pick('teamQuality', 60);
   const industry = offer.targetIndustry || 'internet';
 
+  // 稳定性：只接受底表里的枚举值，认不出来就算没填（不瞎猜单位性质）
+  const employerType = EMPLOYER_MAP[offer.employerType] ? offer.employerType : null;
+  status.employerType = employerType ? 'known' : 'missing';
+  const employment = EMPLOYMENT_MAP[offer.employment] ? offer.employment : null;
+  status.employment = employment ? 'known' : 'missing';
+
   // "住得开不开"：整租一居 ≈ 55㎡，合租单间 ≈ 14㎡；手动租金按相对城市整租价推断
   let areaM2;
   if (offer.rentMode === 'whole') areaM2 = 55;
@@ -216,6 +226,7 @@ export function resolveOffer(offer) {
     rent, living, commute, areaM2,
     workStart, workEnd, workDays, overtime, leave, weekendDuty,
     tier, roleFit, teamQuality,
+    employerType, employment,
     status,
     issues,
   };

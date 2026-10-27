@@ -2,8 +2,12 @@ import { h, ICONS, num, paintRange, toast } from './dom.js';
 import { store } from './store.js';
 import { openImport } from './import.js';
 import { CITIES, INDUSTRIES, CITY_MAP } from '../data/cities.js';
+import { EMPLOYER_TYPES, EMPLOYMENTS, matchEmployer } from '../data/employers.js';
 import { TIER_LABELS, completeness, isBlank, offerCityName } from '../domain/offers.js';
 import { computeMetrics } from '../domain/metrics.js';
+import { EXTRACT_FIELDS } from '../domain/extract.js';
+
+const SRC_LABEL = Object.fromEntries(EXTRACT_FIELDS.map((f) => [f.key, f.label]));
 
 const k = (n) => {
   if (n == null || Number.isNaN(n)) return '—';
@@ -129,6 +133,16 @@ function buildCard(offer, index) {
     moreBtn.classList.toggle('open', open);
   });
 
+  /* 模型推断过的字段（聊天记录导入）：卡头给一个小标，提醒不是用户亲手填的 */
+  const srcKeys = Object.keys(offer.fieldSource || {}).filter((k) => SRC_LABEL[k]);
+  const srcChip = srcKeys.length
+    ? h('span', {
+        class: 'src-chip',
+        text: `含 ${srcKeys.length} 项模型推断`,
+        attrs: { title: `来自聊天记录导入：${srcKeys.map((k) => SRC_LABEL[k]).join('、')}` },
+      })
+    : null;
+
   const el = h(
     'article',
     { class: 'card oc' },
@@ -156,7 +170,18 @@ function buildCard(offer, index) {
         value: offer.company || '',
         placeholder: '公司名称（可留空）',
         maxlength: 24,
-        on: { input: (e) => store.patchOffer(offer.id, { company: e.target.value }) },
+        on: {
+          input: (e) => {
+            const company = e.target.value;
+            store.patchOffer(offer.id, { company });
+            // 公司名能对上央企名录/机构关键词就顺手填单位性质；对不上就不动，别猜
+            const cur = store.getOffer(offer.id);
+            if (cur && !cur.employerType) {
+              const hit = matchEmployer(company);
+              if (hit) store.patchOffer(offer.id, { employerType: hit.typeId });
+            }
+          },
+        },
       }),
       h('input', {
         class: 'oc-role',
@@ -236,6 +261,24 @@ function buildCard(offer, index) {
       fld('周末值班', h('span', { class: 'ctl' }, toggleInput({ value: offer.weekendDuty, onChange: (v) => set({ weekendDuty: v }) })), '双休不打卡可不填'),
       fld('团队氛围', rangeInput({ value: offer.teamQuality, onInput: (v) => set({ teamQuality: v }) })),
       fld(
+        '单位性质',
+        selectInput({
+          value: offer.employerType || '',
+          options: [{ value: '', label: '不确定' }, ...EMPLOYER_TYPES.map((e) => ({ value: e.id, label: e.name }))],
+          onChange: (v) => set({ employerType: v || null }),
+        }),
+        '稳定性有一半来自这一项',
+      ),
+      fld(
+        '用工性质',
+        selectInput({
+          value: offer.employment || '',
+          options: [{ value: '', label: '不确定' }, ...EMPLOYMENTS.map((e) => ({ value: e.id, label: e.name }))],
+          onChange: (v) => set({ employment: v || null }),
+        }),
+        '编制 / 正式 / 外包，别按公司名想当然',
+      ),
+      fld(
         '目标行业',
         selectInput({
           value: offer.targetIndustry,
@@ -290,6 +333,7 @@ function buildCard(offer, index) {
   }
 
   refresh();
+  if (srcChip) el.querySelector('.oc-head')?.append(srcChip);
   return el;
 }
 

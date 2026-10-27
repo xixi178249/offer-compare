@@ -13,6 +13,16 @@ export const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__
 
 export const RELEASES = [
   {
+    version: '1.8.0',
+    title: '稳定性维度 + 三张教练卡',
+    points: [
+      '新增第五维「稳定性」：用工保障、单位性质、收入结构、落户与身份',
+      '央国企 / 事业单位 / 编制内可以和大厂同台比较了，不再只能比钱',
+      '结果页新增「问 HR 的问题」「换个人讲」「谈薪邮件」三张卡',
+      '从聊天记录导入能抽岗位匹配、团队氛围、单位性质、用工性质，并标明是模型推断',
+    ],
+  },
+  {
     version: '1.7.0',
     title: '更新记录搬进页面',
     points: [

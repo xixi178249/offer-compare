@@ -1,14 +1,14 @@
 {
   "name": "offer-compare",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "type": "module",
   "description": "Offer Compare · AI 城市 Offer 决策辅助系统（纯前端逆向重建 Demo）",
   "scripts": {
     "dev": "vite --port 5273",
     "build": "vite build",
     "preview": "vite preview --port 5273",
-    "test": "node scripts/test-domain.mjs && node scripts/test-calibrate.mjs && node scripts/test-extract.mjs"
+    "test": "node scripts/test-domain.mjs && node scripts/test-calibrate.mjs && node scripts/test-extract.mjs && node scripts/test-coach.mjs"
   },
   "devDependencies": {
     "vite": "^8.3.5"

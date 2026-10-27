@@ -57,12 +57,12 @@ check('深圳 offer 租金属 default（城市中位数）', () => {
   assert.equal(m0.statuses.rentMonthly, 'default');
   assert.equal(m0.resolved.rent, CITY_MAP.shenzhen.rentShare);
 });
-check('14 个子指标齐全', () => {
-  assert.equal(m0.subs.length, 14);
-  assert.deepEqual([...new Set(m0.subs.map((s) => s.dim))].sort(), ['growth', 'income', 'living', 'time']);
+check('18 个子指标齐全（五维）', () => {
+  assert.equal(m0.subs.length, 18);
+  assert.deepEqual([...new Set(m0.subs.map((s) => s.dim))].sort(), ['growth', 'income', 'living', 'stability', 'time']);
 });
 check('子指标权重在同一维度内和为 1', () => {
-  for (const dim of ['income', 'time', 'living', 'growth']) {
+  for (const dim of ['income', 'time', 'living', 'growth', 'stability']) {
     const sum = m0.subs.filter((s) => s.dim === dim).reduce((a, s) => a + s.weight, 0);
     assert.ok(Math.abs(sum - 1) < 1e-9, `${dim} 权重和应为 1，实际 ${sum}`);
   }
@@ -76,12 +76,13 @@ check('每周自由时间公式正确（9→19.5 点，加班 12h）', () => {
 console.log('\n== 3. 打分与排名 ==');
 const ranked = rankOffers(offers, DEFAULT_WEIGHTS);
 check('分数落在 0-100 且降序', () => {
-  assert.equal(ranked.rows.length, 3);
+  assert.equal(ranked.rows.length, 4);
   for (const r of ranked.rows) {
     assert.ok(r.score >= 0 && r.score <= 100, `分数越界: ${r.score}`);
   }
-  assert.ok(ranked.rows[0].score >= ranked.rows[1].score);
-  assert.ok(ranked.rows[1].score >= ranked.rows[2].score);
+  for (let i = 1; i < ranked.rows.length; i += 1) {
+    assert.ok(ranked.rows[i - 1].score >= ranked.rows[i].score, '排名没有按分数降序');
+  }
 });
 check('完整数据应为 A 级', () => {
   assert.equal(ranked.rows[0].level.code, 'A', `期望 A，实际 ${ranked.rows[0].level.code}`);

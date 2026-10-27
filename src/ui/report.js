@@ -8,6 +8,7 @@ import { fmtMoney } from '../domain/metrics.js';
 import { renderRadar, SERIES_COLORS } from './radar.js';
 import { renderBalance } from './balance.js';
 import { calibrationCard, moneyCard } from './insight.js';
+import { askCard, talkCard } from './coach.js';
 
 const short = (t, n = 12) => (t.length > n ? `${t.slice(0, n)}…` : t);
 
@@ -383,5 +384,23 @@ export function renderReport(root) {
     ),
   );
 
-  root.append(...[printHead, head, calibrationCard(state), grid, skippedNode, balanceNode, grid2, moneyNode, table, actions].filter(Boolean));
+  const askNode = askCard(state, report);
+  const talkNode = talkCard(state, report);
+
+  root.append(
+    ...[
+      printHead,
+      head,
+      calibrationCard(state),
+      grid,
+      skippedNode,
+      balanceNode,
+      grid2,
+      moneyNode,
+      table,
+      askNode,
+      talkNode,
+      actions,
+    ].filter(Boolean),
+  );
 }

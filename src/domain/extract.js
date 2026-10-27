@@ -11,6 +11,7 @@
  */
 import { CITIES, CITY_MAP } from '../data/cities.js';
 import { FIELD_RANGES } from './offers.js';
+import { EMPLOYER_TYPES, EMPLOYMENTS, matchEmployer } from '../data/employers.js';
 
 export const EXTRACT_FIELDS = [
   { key: 'cityId', kind: 'city', label: '城市' },
@@ -27,7 +28,22 @@ export const EXTRACT_FIELDS = [
   { key: 'overtimeHoursWeekly', kind: 'count', label: '每周加班', unit: '小时/周' },
   { key: 'annualLeaveDays', kind: 'count', label: '年假', unit: '天' },
   { key: 'companyTier', kind: 'count', label: '公司层级', unit: '级 / 5' },
-  { key: 'roleFit', kind: 'count', label: '岗位匹配', unit: '分' },
+  { key: 'roleFit', kind: 'score', label: '岗位匹配', unit: '分', subjective: true },
+  { key: 'teamQuality', kind: 'score', label: '团队氛围', unit: '分', subjective: true },
+  {
+    key: 'employerType',
+    kind: 'enum',
+    label: '单位性质',
+    subjective: true,
+    options: EMPLOYER_TYPES.map((e) => ({ id: e.id, name: e.name, score: e.score })),
+  },
+  {
+    key: 'employment',
+    kind: 'enum',
+    label: '用工性质',
+    subjective: true,
+    options: EMPLOYMENTS.map((e) => ({ id: e.id, name: e.name, score: e.score })),
+  },
 ];
 
 /** 置信度低于这个值就标成「待确认」，和 Fallback 的思路一致：宁缺勿猜。 */
@@ -93,6 +109,54 @@ export function coerceCity(raw) {
 }
 
 /**
+ * 主观打分（0–100）：支持 "70"、"70 分"、"7/10"、"0.7"、"七成"。
+ * 主观字段只在原文有明确信号时才填，所以这里不做任何"补默认值"的动作——拿不准就返回 null。
+ */
+export function coerceScore(raw) {
+  if (raw == null || raw === '') return { value: null };
+  const text = String(raw).replace(/\s/g, '');
+  /* "7/10"、"7分制10" 这类分制换算 */
+  const frac = text.match(/(\d+(?:\.\d+)?)\s*\/\s*(10|100|5)/);
+  if (frac) {
+    const num = Number(frac[1]);
+    const base = Number(frac[2]);
+    if (num > 0 && base > 0) return { value: Math.round(Math.max(0, Math.min(100, (num / base) * 100))) };
+  }
+  if (/[七六五四三二一]成|成[一-九]/.test(text)) {
+    const cn = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+    const m = text.match(/([一二三四五六七八九])成/);
+    if (m) return { value: cn[m[1]] * 10 };
+  }
+  const m = text.match(/-?\d+(?:\.\d+)?/);
+  if (!m) return { value: null };
+  let num = Number(m[0]);
+  if (num > 0 && num <= 1 && /0\./.test(m[0])) num *= 100; /* 0.72 → 72 */
+  if (!Number.isFinite(num)) return { value: null };
+  return { value: Math.round(Math.max(0, Math.min(100, num))) };
+}
+
+/**
+ * 枚举：accept 一个 id（'soe-central'），也接受中文名（'央企'、'国家电网'）。
+ * 统一走 matchEnum：先精确，再互相 includes，避免模型把"央企"写成"中央企业"时直接丢掉。
+ */
+export function coerceEnum(raw, options) {
+  if (raw == null || raw === '') return { value: null };
+  const text = String(raw).trim();
+  if (!text) return { value: null };
+  const lower = text.toLowerCase();
+  const norm = (v) => String(v).replace(/[\s（）()·、/／-]/g, '').toLowerCase();
+  const t = norm(text);
+  const byId = options.find((o) => norm(o.id) === t || o.id.toLowerCase() === lower);
+  if (byId) return { value: byId.id };
+  const byName =
+    options.find((o) => norm(o.name) === t) ||
+    options.find((o) => t.includes(norm(o.name)) || norm(o.name).includes(t)) ||
+    options.find((o) => text.includes(o.name) || o.name.includes(text));
+  if (byName) return { value: byName.id };
+  return { value: null, note: `「${text}」对不上现有的选项，先空着` };
+}
+
+/**
  * 模型偶尔会把 JSON 包在 ```json 里，或者在前后加一句"好的，结果如下"。
  * 这里只做一件事：把第一个完整的 {...} 抠出来解析。
  */
@@ -131,7 +195,18 @@ export function parseModelJson(text) {
 export function buildMessages(text, opts = {}) {
   const fieldLines = EXTRACT_FIELDS.map((f, i) => {
     const range = FIELD_RANGES[f.key];
-    const spec = f.kind === 'city' ? `城市 id，只能是 ${CITIES.map((c) => c.id).join('/')}` : f.kind === 'money' ? '月为单位的人民币整数' : f.kind === 'count' ? '整数' : '字符串';
+    const spec =
+      f.kind === 'city'
+        ? `城市 id，只能是 ${CITIES.map((c) => c.id).join('/')}`
+        : f.kind === 'money'
+          ? '月为单位的人民币整数'
+          : f.kind === 'count'
+            ? '整数'
+            : f.kind === 'score'
+              ? '0–100 的整数（主观判断，只能依据原文给出的信号）'
+              : f.kind === 'enum'
+                ? `只能是 ${f.options.map((o) => o.id).join(' / ')} 之一`
+                : '字符串';
     const bound = range ? `，取值 ${range[0]}–${range[1]}` : '';
     return `${i + 1}. ${f.key}（${f.label}）：${spec}${bound}`;
   }).join('\n');
@@ -146,6 +221,9 @@ export function buildMessages(text, opts = {}) {
     '- 只写你确实读到的信息；原文含糊（比如"包住"但没说房租）就按没提到处理。',
     '- 月薪指税前月固定工资；如果只给了年包，把年包 ÷ 月数后填入 baseMonthly，并在 evidence 里写清是反推的。',
     '- evidence 必须是从原文里原样复制的一段（不要改写、不要拼接），原文找不到依据就不填。',
+    '- 主观字段（岗位匹配 roleFit、团队氛围 teamQuality、单位性质 employerType、用工性质 employment）只有在原文有明确信号时才填：'
+      + '比如"编制内"→ employment=bianzhi，"央企/国家电网/中烟"→ employerType=soe-central，'
+      + '"团队 8 个人、leader 带过两个 0-1"→ teamQuality 可以给 70 上下。没有信号一律 null，不要凭公司名推测。',
     '',
     '字段表：',
     fieldLines,
@@ -183,6 +261,17 @@ export function normalizeExtraction(payload, sourceText = '') {
     if (f.kind === 'money') ({ value, note = '' } = coerceMoney(cellObj.value));
     else if (f.kind === 'count') ({ value, note = '' } = coerceCount(cellObj.value));
     else if (f.kind === 'city') ({ value, note = '' } = coerceCity(cellObj.value));
+    else if (f.kind === 'score') ({ value, note = '' } = coerceScore(cellObj.value));
+    else if (f.kind === 'enum') {
+      ({ value, note = '' } = coerceEnum(cellObj.value, f.options || []));
+      if (value == null && f.key === 'employerType' && cellObj.value != null) {
+        const hit = matchEmployer(String(cellObj.value));
+        if (hit) {
+          value = hit.typeId;
+          note = `按公司名「${cellObj.value}」归到「${hit.evidence}」`;
+        }
+      }
+    }
     else if (cellObj.value != null && String(cellObj.value).trim() !== '') value = String(cellObj.value).trim();
 
     let status = 'ok';
@@ -219,16 +308,26 @@ export function normalizeExtraction(payload, sourceText = '') {
       evidence,
       evidenceOk,
       status,
+      subjective: Boolean(f.subjective),
     });
   });
 
   const filled = fields.filter((f) => f.status !== 'missing').length;
-  return { patch, fields, issues, filled, total: fields.length, coverage: filled / fields.length };
+  /* 哪些字段是模型推断出来的：报告和表单卡片要能标出来，不能和用户亲手填的混在一起。 */
+  const fieldSource = {};
+  fields.forEach((f) => {
+    if (f.status !== 'missing') fieldSource[f.key] = 'llm';
+  });
+  patch.fieldSource = fieldSource;
+  const subjective = fields.filter((f) => f.subjective && f.status !== 'missing').length;
+  return { patch, fields, issues, filled, total: fields.length, coverage: filled / fields.length, fieldSource, subjective };
 }
 
 function displayOf(field, value) {
   if (value == null) return '—';
   if (field.kind === 'money') return `¥${fmtNum(value)}`;
+  if (field.kind === 'score') return `${fmtNum(value)} 分`;
+  if (field.kind === 'enum') return field.options?.find((o) => o.id === value)?.name || value;
   if (field.kind === 'city') return CITY_MAP[value]?.name || value;
   if (field.clock) return `${String(value).padStart(2, '0')}:00`;
   if (field.unit) return `${fmtNum(value)} ${field.unit}`;
