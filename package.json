@@ -1,17 +1,27 @@
 {
   "name": "offer-compare",
   "private": true,
-  "version": "1.10.0",
+  "version": "1.11.0",
   "type": "module",
   "description": "Offer Compare · AI 城市 Offer 决策辅助系统（纯前端逆向重建 Demo）",
   "scripts": {
     "dev": "vite --port 5273",
     "build": "vite build",
-    "preview": "vite preview --port 5273",
-    "test": "node scripts/test-domain.mjs && node scripts/test-calibrate.mjs && node scripts/test-extract.mjs && node scripts/test-coach.mjs && node scripts/test-share.mjs",
-    "tests:report": "node scripts/summarize-tests.mjs"
+    "preview": "vite preview",
+    "test": "node scripts/test-domain.mjs && node scripts/test-calibrate.mjs && node scripts/test-extract.mjs && node scripts/test-coach.mjs && node scripts/test-share.mjs && node scripts/test-fixes.mjs && node scripts/test-shape.mjs",
+    "test:shape": "node scripts/test-shape.mjs",
+    "tests:report": "node scripts/summarize-tests.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "lint": "eslint src scripts vite.config.js eslint.config.js",
+    "lint:fix": "eslint src scripts vite.config.js eslint.config.js --fix",
+    "format": "prettier --write src scripts *.js *.json",
+    "format:check": "prettier --check src scripts *.js *.json"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "prettier": "^3.9.10",
     "vite": "^8.3.5"
   }
 }
