@@ -77,17 +77,45 @@ const topbar = h(
 
 /* ------------------------------ 页脚 ------------------------------ */
 
+const sharedBar = store.state.readOnly
+  ? h(
+      'div',
+      { class: 'banner shared' },
+      h('b', {}, '这是一份分享来的结果'),
+      h('span', { text: '数据来自对方的链接，你看到的是同一套算法重算出来的排名。改不了它，也不用改。' }),
+    )
+  : null;
+
 const footer = h(
   'footer',
   { class: 'site-foot wrap' },
   h('p', {}, '决策辅助工具，不替代你自己的判断。分数是把你给的权重算清楚，选择权始终在你。'),
-  h('p', { class: 'muted' }, '所有计算在浏览器本地完成，不上传任何数据；城市中位数等基准为公开数据估算，仅用于展示相对差异。'),
+  h(
+    'p',
+    { class: 'muted' },
+    '所有计算在浏览器本地完成，不上传任何数据；城市中位数等基准为公开数据估算，仅用于展示相对差异。',
+  ),
   h(
     'div',
     { class: 'foot-links' },
-    h('button', { class: 'foot-link', attrs: { type: 'button' }, text: '数据从哪来', on: { click: () => openAbout('sources') } }),
-    h('button', { class: 'foot-link', attrs: { type: 'button' }, text: '我做不到的', on: { click: () => openAbout('limits') } }),
-    h('button', { class: 'foot-link', attrs: { type: 'button' }, text: '隐私', on: { click: () => openAbout('privacy') } }),
+    h('button', {
+      class: 'foot-link',
+      attrs: { type: 'button' },
+      text: '数据从哪来',
+      on: { click: () => openAbout('sources') },
+    }),
+    h('button', {
+      class: 'foot-link',
+      attrs: { type: 'button' },
+      text: '我做不到的',
+      on: { click: () => openAbout('limits') },
+    }),
+    h('button', {
+      class: 'foot-link',
+      attrs: { type: 'button' },
+      text: '隐私',
+      on: { click: () => openAbout('privacy') },
+    }),
   ),
   versionBadge(),
 );
@@ -139,7 +167,7 @@ store.subscribe((_state, reason) => {
 
 document.addEventListener('offer-change', () => paintNav(store.state.step));
 
-app.append(topbar, hero, stage, footer);
+app.append(...[topbar, hero, sharedBar, stage, footer].filter(Boolean));
 render();
 
 // 版本变了就冒一句提示，告诉老用户"这次改了什么"，而不是怀疑自己记错了。

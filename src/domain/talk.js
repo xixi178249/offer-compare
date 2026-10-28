@@ -37,7 +37,7 @@ function offerName(row) {
   const city = row?.metrics?.city?.name || '';
   const parts = [o.company, o.role].filter(Boolean);
   if (parts.length) return parts.join(' · ');
-  return `${city}的这份` || '这份 Offer';
+  return city ? `${city}的这份` : '这份 Offer';
 }
 
 function weeklyFree(row) {
@@ -136,7 +136,10 @@ export function audienceBrief(report, audienceId = 'self') {
       });
     }
     if (Number.isFinite(f.moneyGap) && f.moneyGap > 0) {
-      points.push({ tone: 'fact', text: `钱上的差是 ${money(f.moneyGap)}/月，够${f.moneyGap > 6000 ? '覆盖一份房租还有余' : '贴补不少日常开销'}。` });
+      points.push({
+        tone: 'fact',
+        text: `钱上的差是 ${money(f.moneyGap)}/月，够${f.moneyGap > 6000 ? '覆盖一份房租还有余' : '贴补不少日常开销'}。`,
+      });
     }
     for (const r of f.loses.slice(0, 1)) points.push({ tone: 'con', text: r.text });
     caveat = '这些数字来自我填的 Offer 条件，通勤和加班如果谈得下来，结论会变。';
@@ -209,7 +212,11 @@ export function negotiationFacts(report) {
     });
   }
   if (Number.isFinite(A?.metrics?.resolved?.leave)) {
-    asks.push({ label: '年假', value: `${A.metrics.resolved.leave} 天起`, why: '写进合同的年假比口头答应的"不忙就能休"值钱。' });
+    asks.push({
+      label: '年假',
+      value: `${A.metrics.resolved.leave} 天起`,
+      why: '写进合同的年假比口头答应的"不忙就能休"值钱。',
+    });
   }
 
   return {
@@ -219,7 +226,9 @@ export function negotiationFacts(report) {
     targetRaw: Number.isFinite(target) ? target : null,
     basis,
     asks,
-    walkAway: Number.isFinite(target) ? `${money(target)} 是打平线，不是理想值。低于这条线，选另一份更划算——除非有不进模型的东西值得你让步。` : '',
+    walkAway: Number.isFinite(target)
+      ? `${money(target)} 是打平线，不是理想值。低于这条线，选另一份更划算——除非有不进模型的东西值得你让步。`
+      : '',
   };
 }
 

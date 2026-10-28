@@ -84,11 +84,21 @@ export function openImportData(onDone) {
       h(
         'div',
         { class: 'modal-head' },
-        h('div', {}, h('div', { class: 'modal-t' }, '导入数据'), h('div', { class: 'modal-sub' }, '会替换当前页面上的四份 Offer 和权重')),
+        h(
+          'div',
+          {},
+          h('div', { class: 'modal-t' }, '导入数据'),
+          h('div', { class: 'modal-sub' }, '会替换当前页面上的四份 Offer 和权重'),
+        ),
         h('button', { class: 'modal-x', html: ICONS.close, attrs: { 'aria-label': '关闭' }, on: { click: close } }),
       ),
       area,
-      h('div', { class: 'modal-tools' }, h('label', { class: 'file-btn' }, '选一个 .json 文件', file), h('span', { class: 'muted' }, '数据只在你的浏览器里，不会上传。')),
+      h(
+        'div',
+        { class: 'modal-tools' },
+        h('label', { class: 'file-btn' }, '选一个 .json 文件', file),
+        h('span', { class: 'muted' }, '数据只在你的浏览器里，不会上传。'),
+      ),
       status,
       h(
         'div',

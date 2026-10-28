@@ -24,9 +24,16 @@ export function openImport() {
   let last = null;
 
   const mask = h('div', { class: 'modal-mask' });
-  const closeBtn = h('button', { class: 'modal-x', attrs: { type: 'button', 'aria-label': '关闭' }, html: ICONS.close });
+  const closeBtn = h('button', {
+    class: 'modal-x',
+    attrs: { type: 'button', 'aria-label': '关闭' },
+    html: ICONS.close,
+  });
   const title = h('h2', { class: 'modal-t', text: '从聊天记录导入' });
-  const sub = h('p', { class: 'modal-sub', text: '粘贴 HR 的聊天记录、邮件或口头转述，模型负责抽字段，你负责确认。抽不到就留空——这个系统不会替你猜月薪。' });
+  const sub = h('p', {
+    class: 'modal-sub',
+    text: '粘贴 HR 的聊天记录、邮件或口头转述，模型负责抽字段，你负责确认。抽不到就留空——这个系统不会替你猜月薪。',
+  });
 
   /* --- 输入 --- */
   const area = h('textarea', {
@@ -48,8 +55,18 @@ export function openImport() {
     providerSel.append(opt);
   });
   const keyInput = h('input', { class: 'inp', type: 'password', value: cfg.key || '', placeholder: 'sk-...' });
-  const modelInput = h('input', { class: 'inp', type: 'text', value: cfg.model || '', placeholder: '模型名，留空用默认' });
-  const urlInput = h('input', { class: 'inp', type: 'text', value: cfg.baseUrl || '', placeholder: 'Base URL，留空用默认' });
+  const modelInput = h('input', {
+    class: 'inp',
+    type: 'text',
+    value: cfg.model || '',
+    placeholder: '模型名，留空用默认',
+  });
+  const urlInput = h('input', {
+    class: 'inp',
+    type: 'text',
+    value: cfg.baseUrl || '',
+    placeholder: 'Base URL，留空用默认',
+  });
   const hintText = h('p', { class: 'cfg-hint', text: PROVIDERS[cfg.provider]?.hint || '' });
 
   providerSel.addEventListener('change', () => {
@@ -72,7 +89,11 @@ export function openImport() {
       h('label', { class: 'cfg-fld' }, h('span', {}, 'Base URL'), urlInput),
     ),
     hintText,
-    h('p', { class: 'cfg-note' }, '这个项目没有服务器：请求由浏览器直连模型厂商，密钥存在 localStorage，随时可以点下面的按钮删掉。'),
+    h(
+      'p',
+      { class: 'cfg-note' },
+      '这个项目没有服务器：请求由浏览器直连模型厂商，密钥存在 localStorage，随时可以点下面的按钮删掉。',
+    ),
     (() => {
       const clear = h('button', { class: 'link-btn danger', attrs: { type: 'button' }, text: '清除本机密钥' });
       clear.addEventListener('click', () => {
@@ -132,7 +153,10 @@ export function openImport() {
           { class: `ext-row is-${STATUS_TEXT[f.status]?.cls || 'gray'}` },
           h('span', { class: 'ext-k', text: f.label }),
           h('span', { class: 'ext-v', text: f.display }),
-          h('span', { class: `ext-tag ${STATUS_TEXT[f.status]?.cls || 'gray'}`, text: STATUS_TEXT[f.status]?.text || f.status }),
+          h('span', {
+            class: `ext-tag ${STATUS_TEXT[f.status]?.cls || 'gray'}`,
+            text: STATUS_TEXT[f.status]?.text || f.status,
+          }),
           f.subjective
             ? h('span', {
                 class: 'ext-tag info',
@@ -144,16 +168,25 @@ export function openImport() {
         ),
       );
 
-    const emptyRow = h('p', { class: 'ext-empty', text: '这段文字里没有认出任何字段——可能是格式太偏，或者模型没按格式返回。' });
+    const emptyRow = h('p', {
+      class: 'ext-empty',
+      text: '这段文字里没有认出任何字段——可能是格式太偏，或者模型没按格式返回。',
+    });
     const issues = res.issues.length
       ? h(
           'ul',
           { class: 'ext-issues' },
-          res.issues.map((i) => h('li', {}, h('span', { class: 'i-ic', html: ICONS.info }), h('span', { text: i.text }))),
+          res.issues.map((i) =>
+            h('li', {}, h('span', { class: 'i-ic', html: ICONS.info }), h('span', { text: i.text })),
+          ),
         )
       : null;
 
-    const applyBtn = h('button', { class: 'btn primary', attrs: { type: 'button' } }, h('span', { text: '填到这张表里' }));
+    const applyBtn = h(
+      'button',
+      { class: 'btn primary', attrs: { type: 'button' } },
+      h('span', { text: '填到这张表里' }),
+    );
     applyBtn.addEventListener('click', () => {
       const ok = store.addOffer(res.patch);
       if (ok) {
@@ -196,7 +229,10 @@ export function openImport() {
     if (!endpoint.ready) {
       cfgBox.open = true;
       status.className = 'modal-status is-error';
-      status.textContent = endpoint.model && endpoint.base ? '还差一个密钥。填在「接口配置」里，只会存在你这台机器上。' : '「接口配置」里还缺 Base URL 或模型名。';
+      status.textContent =
+        endpoint.model && endpoint.base
+          ? '还差一个密钥。填在「接口配置」里，只会存在你这台机器上。'
+          : '「接口配置」里还缺 Base URL 或模型名。';
       return;
     }
     saveConfig(next);
@@ -230,7 +266,11 @@ export function openImport() {
     cfgBox,
     h('div', { class: 'modal-actions' }, runBtn, status),
     resultBox,
-    h('p', { class: 'modal-foot' }, '提示：模型只负责抽字段。分数、排名、解释仍然由本地那套确定性模型算——同样的输入永远得到同样的结果。'),
+    h(
+      'p',
+      { class: 'modal-foot' },
+      '提示：模型只负责抽字段。分数、排名、解释仍然由本地那套确定性模型算——同样的输入永远得到同样的结果。',
+    ),
   );
 
   function close() {

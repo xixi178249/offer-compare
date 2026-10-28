@@ -54,7 +54,11 @@ function pan(row, dir, angle) {
     );
     if (bh >= 15) {
       block.appendChild(
-        s('text', { x: endX, y: y + bh / 2 + 3.4, class: 'block-label', 'text-anchor': 'middle' }, `${DIM_MAP[dim].short} ${Math.round(score)}`),
+        s(
+          'text',
+          { x: endX, y: y + bh / 2 + 3.4, class: 'block-label', 'text-anchor': 'middle' },
+          `${DIM_MAP[dim].short} ${Math.round(score)}`,
+        ),
       );
     }
     blocks.push(block);
@@ -63,7 +67,13 @@ function pan(row, dir, angle) {
   g.append(...blocks);
 
   g.appendChild(s('rect', { x: endX - 52, y: plateY, width: 104, height: 8, rx: 4, class: 'plate' }));
-  g.appendChild(s('text', { x: endX, y: plateY + 26, class: 'pan-name', 'text-anchor': 'middle' }, short(offerTitle(row.offer, row.rank))));
+  g.appendChild(
+    s(
+      'text',
+      { x: endX, y: plateY + 26, class: 'pan-name', 'text-anchor': 'middle' },
+      short(offerTitle(row.offer, row.rank)),
+    ),
+  );
   g.appendChild(
     s('text', { x: endX, y: plateY + 44, class: 'pan-score', 'text-anchor': 'middle' }, `${row.score.toFixed(1)} 分`),
   );
@@ -78,10 +88,14 @@ export function renderBalance(A, B) {
 
   svg.appendChild(s('line', { x1: PX, y1: PY + 4, x2: PX, y2: 318, class: 'post' }));
   svg.appendChild(s('ellipse', { cx: PX, cy: 322, rx: 54, ry: 9, class: 'base' }));
-  svg.appendChild(s('polygon', { points: `${PX - 11},${PY + 5} ${PX + 11},${PY + 5} ${PX},${PY - 7}`, class: 'pivot' }));
+  svg.appendChild(
+    s('polygon', { points: `${PX - 11},${PY + 5} ${PX + 11},${PY + 5} ${PX},${PY - 7}`, class: 'pivot' }),
+  );
 
   const beam = s('g', { transform: `rotate(${angle.toFixed(2)} ${PX} ${PY})` });
-  beam.appendChild(s('rect', { x: PX - HALF - 6, y: PY - 4.5, width: (HALF + 6) * 2, height: 9, rx: 4.5, class: 'beam' }));
+  beam.appendChild(
+    s('rect', { x: PX - HALF - 6, y: PY - 4.5, width: (HALF + 6) * 2, height: 9, rx: 4.5, class: 'beam' }),
+  );
   svg.appendChild(beam);
 
   svg.appendChild(pan(A, -1, angle));
@@ -89,9 +103,23 @@ export function renderBalance(A, B) {
 
   const winner = delta >= 0 ? A : B;
   const winnerName = offerTitle(winner.offer, winner.rank);
-  svg.appendChild(s('text', { x: PX, y: PY - 30, class: 'delta-num', 'text-anchor': 'middle' }, `${Math.abs(delta).toFixed(1)} 分`));
-  svg.appendChild(s('text', { x: PX, y: PY - 12, class: 'delta-cap', 'text-anchor': 'middle' }, delta >= 0 ? '← 左侧更优' : '右侧更优 →'));
-  svg.appendChild(s('text', { x: PX, y: 356, class: 'balance-note', 'text-anchor': 'middle' }, `色块面积 = 权重 × 维度得分，合计即综合分（${short(winnerName, 14)} 更优）`));
+  svg.appendChild(
+    s('text', { x: PX, y: PY - 30, class: 'delta-num', 'text-anchor': 'middle' }, `${Math.abs(delta).toFixed(1)} 分`),
+  );
+  svg.appendChild(
+    s(
+      'text',
+      { x: PX, y: PY - 12, class: 'delta-cap', 'text-anchor': 'middle' },
+      delta >= 0 ? '← 左侧更优' : '右侧更优 →',
+    ),
+  );
+  svg.appendChild(
+    s(
+      'text',
+      { x: PX, y: 356, class: 'balance-note', 'text-anchor': 'middle' },
+      `色块面积 = 权重 × 维度得分，合计即综合分（${short(winnerName, 14)} 更优）`,
+    ),
+  );
 
   return h('div', { class: 'balance' }, svg);
 }

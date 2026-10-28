@@ -14,7 +14,14 @@ const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
 
 const proc = spawn(
   EDGE,
-  ['--headless=new', '--disable-gpu', `--remote-debugging-port=${PORT}`, `--user-data-dir=${process.env.TEMP}\\oc-cdp2`, '--no-first-run', 'about:blank'],
+  [
+    '--headless=new',
+    '--disable-gpu',
+    `--remote-debugging-port=${PORT}`,
+    `--user-data-dir=${process.env.TEMP}\\oc-cdp2`,
+    '--no-first-run',
+    'about:blank',
+  ],
   { stdio: 'ignore' },
 );
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

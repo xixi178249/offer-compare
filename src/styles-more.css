@@ -3,6 +3,25 @@
    单独一个文件，方便和主样式对照着看。
    --------------------------------------------------------------- */
 
+/* 分享来的只读提示 */
+.banner.shared {
+  background: #eef2ff;
+  border-color: #d9e0fb;
+  color: #3a4590;
+}
+
+.banner.shared b {
+  color: #2c3576;
+}
+
+/* 单位性质提示：猜测要可见 */
+.emp-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
 .hero {
   margin-top: 18px;
 }

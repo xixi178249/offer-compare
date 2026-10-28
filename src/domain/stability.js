@@ -106,7 +106,8 @@ export function stabilitySubs(resolved) {
     const fixed = Number.isFinite(base) ? base * months : null;
     const gross = Number.isFinite(fixed) ? fixed + (resolved.bonus || 0) + (resolved.subsidy || 0) * 12 : null;
     const ratio = gross && gross > 0 ? Math.min(1, fixed / gross) : null;
-    const score = ratio == null ? 50 : Math.round(lerp(ratio, FIXED_RATIO_CURVE));
+    /* 没有月薪就真的算不出占比：给 null，让维度覆盖率自己去降，而不是编一个 50 */
+    const score = ratio == null ? null : Math.round(lerp(ratio, FIXED_RATIO_CURVE));
     out.push({
       key: 'fixedPay',
       dim: 'stability',

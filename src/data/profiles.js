@@ -61,6 +61,47 @@ export const PROFILE_PAIRS = [
     a: { income: 94, time: 22, living: 56, growth: 50, stability: 34 },
     b: { income: 54, time: 78, living: 84, growth: 62, stability: 86 },
   },
+  {
+    /* 稳定 vs 居住：体制内小城 vs 大城市租房 */
+    id: 'stability-living',
+    probe: '稳定 vs 居住',
+    a: { income: 62, time: 56, living: 88, growth: 58, stability: 32 },
+    b: { income: 60, time: 54, living: 44, growth: 60, stability: 90 },
+  },
+  {
+    /* 成长 vs 稳定：大厂核心岗 vs 铁饭碗 */
+    id: 'growth-stability',
+    probe: '成长 vs 稳定',
+    a: { income: 64, time: 52, living: 60, growth: 92, stability: 34 },
+    b: { income: 62, time: 54, living: 62, growth: 50, stability: 92 },
+  },
+  {
+    /* 时间 vs 稳定：955 但没编制 vs 编制但要值班 */
+    id: 'time-stability',
+    probe: '时间 vs 稳定',
+    a: { income: 60, time: 90, living: 62, growth: 58, stability: 36 },
+    b: { income: 62, time: 46, living: 60, growth: 60, stability: 88 },
+  },
+  {
+    /* 同一个对比，换个幅度再问一次：给拟合多一点信息量 */
+    id: 'income-time-2',
+    probe: '收入 vs 时间（幅度小一点）',
+    a: { income: 72, time: 62, living: 64, growth: 58, stability: 56 },
+    b: { income: 60, time: 84, living: 62, growth: 60, stability: 58 },
+  },
+  {
+    id: 'living-stability-2',
+    probe: '居住 vs 稳定（幅度小一点）',
+    a: { income: 62, time: 56, living: 82, growth: 60, stability: 62 },
+    b: { income: 60, time: 54, living: 52, growth: 58, stability: 84 },
+  },
+  {
+    /* 三方权衡：钱多但都累，钱少但都稳 */
+    id: 'money-vs-rest-2',
+    probe: '综合取舍（幅度小一点）',
+    a: { income: 84, time: 38, living: 46, growth: 78, stability: 30 },
+    b: { income: 62, time: 66, living: 70, growth: 60, stability: 76 },
+  },
   /* 复测：同一对画像左右互换 */
   {
     id: 'income-time',
@@ -78,12 +119,26 @@ export const PROFILE_PAIRS = [
   },
 ];
 
+/**
+ * 题库版本。题目一改，之前拟合出来的权重就不能再用了（题不一样，参数不可比），
+ * 所以存进 localStorage 时带上版本号，版本对不上就把选择记录清掉并提示重测。
+ */
+export const PROFILE_VERSION = 3;
+
 /** 一句话画像，帮用户快速抓到这一边"是什么味道" */
 export const FLAVOR_HIGH = {
-  income: '钱多', time: '时间多', living: '住得好', growth: '成长快', stability: '很稳',
+  income: '钱多',
+  time: '时间多',
+  living: '住得好',
+  growth: '成长快',
+  stability: '很稳',
 };
 export const FLAVOR_LOW = {
-  income: '钱少', time: '没时间', living: '住得将就', growth: '成长慢', stability: '不稳',
+  income: '钱少',
+  time: '没时间',
+  living: '住得将就',
+  growth: '成长慢',
+  stability: '不稳',
 };
 
 export function profileFlavor(profile) {

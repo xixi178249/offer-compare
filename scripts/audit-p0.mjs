@@ -20,7 +20,9 @@ function show(ranked, label) {
 show(rankOffers(offers, DEFAULT_WEIGHTS), '均衡权重');
 for (const p of PERSONAS) {
   const r = rankOffers(offers, p.weights);
-  console.log(`  ${p.name.padEnd(4)} → ${r.rows.map((x) => `${x.metrics.city.name}${f(x.score)}`).join(' / ')}  (margin ${f(r.margin, 2)})`);
+  console.log(
+    `  ${p.name.padEnd(4)} → ${r.rows.map((x) => `${x.metrics.city.name}${f(x.score)}`).join(' / ')}  (margin ${f(r.margin, 2)})`,
+  );
 }
 
 const base = rankOffers(offers, DEFAULT_WEIGHTS);
@@ -33,9 +35,22 @@ for (const sal of [20000, 25000, 30000, 40000, 50000, 70000, 100000, 200000]) {
 
 const partial = DEMO_OFFERS_PARTIAL.map((o, i) => createOffer(o, `p${i}`));
 show(rankOffers(partial, DEFAULT_WEIGHTS), '缺数据演示');
-const noPay = rankOffers([createOffer({ ...DEMO_OFFERS[0], baseMonthly: null }, 'n1'), createOffer({ ...DEMO_OFFERS[1], baseMonthly: null }, 'n2')], DEFAULT_WEIGHTS);
-console.log(`\n  两份都缺月薪 → rows ${noPay.rows.length} skipped ${noPay.skipped.length} 首个 level ${noPay.skipped[0].level.code}/${noPay.skipped[0].level.label}`);
+const noPay = rankOffers(
+  [
+    createOffer({ ...DEMO_OFFERS[0], baseMonthly: null }, 'n1'),
+    createOffer({ ...DEMO_OFFERS[1], baseMonthly: null }, 'n2'),
+  ],
+  DEFAULT_WEIGHTS,
+);
+console.log(
+  `\n  两份都缺月薪 → rows ${noPay.rows.length} skipped ${noPay.skipped.length} 首个 level ${noPay.skipped[0].level.code}/${noPay.skipped[0].level.label}`,
+);
 
-const bad = scoreOffer(createOffer({ baseMonthly: -15000, commuteMinutes: -30, workStart: 19, workEnd: 9, overtimeHoursWeekly: 100 }, 'bad'), DEFAULT_WEIGHTS);
-console.log(`\n  非法输入 → 综合 ${f(bad.score)} 收入 ${f(bad.dims.income.score)} 时间 ${f(bad.dims.time.score)} issues ${bad.issues.length}`);
+const bad = scoreOffer(
+  createOffer({ baseMonthly: -15000, commuteMinutes: -30, workStart: 19, workEnd: 9, overtimeHoursWeekly: 100 }, 'bad'),
+  DEFAULT_WEIGHTS,
+);
+console.log(
+  `\n  非法输入 → 综合 ${f(bad.score)} 收入 ${f(bad.dims.income.score)} 时间 ${f(bad.dims.time.score)} issues ${bad.issues.length}`,
+);
 for (const i of bad.issues) console.log(`   · [${i.level}] ${i.text}`);

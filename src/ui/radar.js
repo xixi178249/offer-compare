@@ -37,7 +37,12 @@ function dimTip(row, dimKey) {
   const name = offerTitle(row.offer, row.rank);
   const subs = d.subs
     .map((sub) => {
-      const flag = sub.status === 'default' ? ' <i class="est">估算</i>' : sub.status === 'missing' ? ' <i class="miss">缺失</i>' : '';
+      const flag =
+        sub.status === 'default'
+          ? ' <i class="est">估算</i>'
+          : sub.status === 'missing'
+            ? ' <i class="miss">缺失</i>'
+            : '';
       return `<div class="tip-row"><span>${sub.label}</span><b>${sub.display ?? '—'}</b><em>${sub.score == null ? '—' : Math.round(sub.score)}</em>${flag}</div>`;
     })
     .join('');
@@ -80,12 +85,16 @@ export function renderRadar(rows) {
   for (const a of AXES) {
     const p = pt(R, a.angle);
     svg.appendChild(
-      s('text', {
-        x: p.x + a.lx,
-        y: p.y + a.ly,
-        class: 'axis-label',
-        'text-anchor': a.anchor,
-      }, a.label),
+      s(
+        'text',
+        {
+          x: p.x + a.lx,
+          y: p.y + a.ly,
+          class: 'axis-label',
+          'text-anchor': a.anchor,
+        },
+        a.label,
+      ),
     );
   }
 
@@ -110,7 +119,15 @@ export function renderRadar(rows) {
     );
     pts.forEach((p, i) => {
       const axis = AXES[i];
-      const dot = s('circle', { cx: p.x, cy: p.y, r: 3.6, fill: color, stroke: '#fff', 'stroke-width': 1.8, class: 'vertex' });
+      const dot = s('circle', {
+        cx: p.x,
+        cy: p.y,
+        r: 3.6,
+        fill: color,
+        stroke: '#fff',
+        'stroke-width': 1.8,
+        class: 'vertex',
+      });
       const hit = s('circle', { cx: p.x, cy: p.y, r: 13, fill: 'transparent', class: 'hit' });
       tipOn(hit, () => dimTip(row, axis.key));
       series.appendChild(dot);

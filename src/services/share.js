@@ -23,6 +23,7 @@ const OFFER_KEYS = [
   'rentMonthly',
   'livingMonthly',
   'commuteMinutes',
+  'areaM2',
   'workStart',
   'workEnd',
   'workDays',
@@ -95,6 +96,56 @@ export function buildExport(state, result = null, version = '') {
 /** 导出成一段文本（直接下载 .json 也行，微信里发文字更省事） */
 export function exportToText(state, result, version) {
   return JSON.stringify(buildExport(state, result, version), null, 2);
+}
+
+/* ------------------------------ 只读分享链接 ------------------------------ */
+
+const LINK_PREFIX = 'v1.';
+
+/** 字符串 → base64url（不用 btoa 直接喂中文：先过 UTF-8 字节） */
+function toBase64Url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(s) {
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+  const bin = atob(b64 + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * 把当前的表和权重编进链接。
+ * 只带"能重现结论"的东西：Offer 字段 + 两套权重。不带排名结果——
+ * 排名要用对方的浏览器重算一遍，结论才对得上（也顺带说明它不是截图）。
+ */
+export function encodeShare(state, version = '') {
+  const payload = buildExport(state, null, version);
+  return LINK_PREFIX + toBase64Url(JSON.stringify(payload));
+}
+
+/** 解码分享串；返回和 parseImport 一样的 { ok, data? , error? } */
+export function decodeShare(token) {
+  if (typeof token !== 'string' || !token) return { ok: false, error: '链接里没有内容' };
+  const body = token.startsWith(LINK_PREFIX) ? token.slice(LINK_PREFIX.length) : token;
+  let text;
+  try {
+    text = fromBase64Url(body);
+  } catch {
+    return { ok: false, error: '这段分享串读不出来，可能被聊天软件截断过' };
+  }
+  if (text.length > 20000) return { ok: false, error: '分享串太长了，可能不是本工具生成的' };
+  return parseImport(text);
+}
+
+export function shareLink(state, version = '') {
+  const base = typeof location === 'undefined' ? '' : `${location.origin}${location.pathname}`;
+  return `${base}#r=${encodeShare(state, version)}`;
 }
 
 /**

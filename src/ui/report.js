@@ -1,15 +1,14 @@
-import { h, ICONS, num, toast } from './dom.js';
+import { copyText, h, ICONS, num, toast } from './dom.js';
 import { store } from './store.js';
 import { DIM_KEYS, rankOffers, confidenceLabel } from '../domain/scoring.js';
-import { buildReport, contributions, reasonText, findCounterfactual } from '../domain/explain.js';
+import { buildReport, contributionGap, reasonText, findCounterfactual } from '../domain/explain.js';
 import { offerTitle, offerCityName } from '../domain/offers.js';
 import { DIM_MAP } from '../data/presets.js';
-import { fmtMoney } from '../domain/metrics.js';
 import { renderRadar, SERIES_COLORS } from './radar.js';
 import { renderBalance } from './balance.js';
 import { calibrationCard, moneyCard } from './insight.js';
 import { askCard, talkCard } from './coach.js';
-import { exportToText, downloadText, stamp } from '../services/share.js';
+import { exportToText, downloadText, stamp, shareLink } from '../services/share.js';
 import { track, EVENTS } from '../services/analytics.js';
 import { APP_VERSION } from '../data/changelog.js';
 
@@ -29,7 +28,12 @@ function rankCard(rows, colors) {
   return h(
     'section',
     { class: 'card rank-card' },
-    h('div', { class: 'card-h' }, h('h3', {}, '综合排名'), h('span', { class: 'card-sub', text: '分数 = Σ 维度得分 × 权重' })),
+    h(
+      'div',
+      { class: 'card-h' },
+      h('h3', {}, '综合排名'),
+      h('span', { class: 'card-sub', text: '分数 = Σ 维度得分 × 权重' }),
+    ),
     h(
       'div',
       { class: 'rank-list' },
@@ -53,8 +57,18 @@ function rankCard(rows, colors) {
               'div',
               { class: 'rk-sub' },
               h('span', {}, `${num(r.score, 1)} 分`),
-              i > 0 ? h('span', { class: 'minus', text: `落后 ${num(r.gapToTop, 1)} 分` }) : h('span', { class: 'plus', text: '首选' }),
-              h('span', { text: `· 置信度 ${r.confidence}（${confidenceLabel(r.confidence).text}）` }),
+              i > 0
+                ? h('span', { class: 'minus', text: `落后 ${num(r.gapToTop, 1)} 分` })
+                : h('span', { class: 'plus', text: '首选' }),
+              h('span', {
+                attrs: {
+                  title: `置信度 = 覆盖率×0.55 + 离最近名次的差距×0.25 + 填写完整度×0.2；这次最近名次差 ${num(r.nearestGap, 1)} 分`,
+                },
+                text: `· 置信度 ${r.confidence}（${confidenceLabel(r.confidence).text}）`,
+              }),
+              r.gapToBelow != null
+                ? h('span', { class: 'muted', text: `· 距下一名 ${num(r.gapToBelow, 1)} 分` })
+                : null,
             ),
           ),
         ),
@@ -66,7 +80,8 @@ function rankCard(rows, colors) {
 /* ------------------------------ 解释卡 ------------------------------ */
 
 function explainCard(A, B, weightNorm) {
-  const contribs = contributions(A, B);
+  const gapInfo = contributionGap(A, B);
+  const contribs = gapInfo.items;
   const pros = contribs.filter((c) => c.contribution > 0.05).slice(0, 2);
   const cons = contribs
     .filter((c) => c.contribution < -0.05)
@@ -93,7 +108,19 @@ function explainCard(A, B, weightNorm) {
           h('p', { class: 'cf-t', text: cf.text }),
         ),
       )
-    : h('div', { class: 'cf quiet' }, h('span', { class: 'cf-ic', html: ICONS.info }), h('div', {}, h('p', { class: 'cf-t', text: '在合理区间内，单改一项参数都无法翻转结论 —— 这不是"差一点"，是结构性的差异。' })));
+    : h(
+        'div',
+        { class: 'cf quiet' },
+        h('span', { class: 'cf-ic', html: ICONS.info }),
+        h(
+          'div',
+          {},
+          h('p', {
+            class: 'cf-t',
+            text: '在合理区间内，单改一项参数都无法翻转结论 —— 这不是"差一点"，是结构性的差异。',
+          }),
+        ),
+      );
 
   return h(
     'section',
@@ -120,7 +147,12 @@ function explainCard(A, B, weightNorm) {
     h(
       'div',
       { class: 'cf-foot' },
-      h('span', { text: '归因口径：维度贡献 = 归一化权重 × 维度分差，合计与总分差一致。' }),
+      h('span', {
+        text:
+          Math.abs(gapInfo.residual) > 0.3
+            ? `归因口径：维度贡献 = 归一化权重 × 维度分差；这次只覆盖 ${gapInfo.commonDims.length}/5 个维度，未覆盖的 ${Math.abs(gapInfo.residual).toFixed(1)} 分来自维度不齐（不是谁更好）。`
+            : '归因口径：维度贡献 = 归一化权重 × 维度分差，合计与总分差一致。',
+      }),
     ),
   );
 }
@@ -131,7 +163,19 @@ function matrix(rows) {
   const head = h(
     'thead',
     {},
-    h('tr', {}, h('th', { class: 'mx-name' }, '维度 / 指标'), rows.map((r, i) => h('th', {}, h('span', { class: 'th-name', text: short(offerTitle(r.offer, r.rank), 10) }), h('i', { class: 'th-dot', style: { background: SERIES_COLORS[i % SERIES_COLORS.length] } })))),
+    h(
+      'tr',
+      {},
+      h('th', { class: 'mx-name' }, '维度 / 指标'),
+      rows.map((r, i) =>
+        h(
+          'th',
+          {},
+          h('span', { class: 'th-name', text: short(offerTitle(r.offer, r.rank), 10) }),
+          h('i', { class: 'th-dot', style: { background: SERIES_COLORS[i % SERIES_COLORS.length] } }),
+        ),
+      ),
+    ),
   );
 
   const body = h('tbody', {});
@@ -142,10 +186,27 @@ function matrix(rows) {
       h(
         'tr',
         { class: 'dim-tr' },
-        h('td', {}, h('span', { class: 'dim-dot', style: { background: d.color } }), h('b', { text: d.name }), h('em', { text: `权重 ${Math.round((rows[0].weightNorm[dim] ?? 0) * 100)}%` })),
+        h(
+          'td',
+          {},
+          h('span', { class: 'dim-dot', style: { background: d.color } }),
+          h('b', { text: d.name }),
+          h('em', { text: `权重 ${Math.round((rows[0].weightNorm[dim] ?? 0) * 100)}%` }),
+        ),
         rows.map((r) => {
           const s = r.dims[dim].score;
-          return h('td', {}, s == null ? h('span', { class: 'na', text: '剔除' }) : h('span', { class: 'mx-score' }, h('b', { text: num(s, 1) }), h('i', { class: 'mx-mini' }, h('u', { style: { width: `${s}%`, background: d.color } }))));
+          return h(
+            'td',
+            {},
+            s == null
+              ? h('span', { class: 'na', text: '剔除' })
+              : h(
+                  'span',
+                  { class: 'mx-score' },
+                  h('b', { text: num(s, 1) }),
+                  h('i', { class: 'mx-mini' }, h('u', { style: { width: `${s}%`, background: d.color } })),
+                ),
+          );
         }),
       ),
     );
@@ -160,11 +221,22 @@ function matrix(rows) {
           rows.map((r) => {
             const s = r.dims[dim].subs.find((x) => x.key === sub.key);
             if (!s) return h('td', {}, '—');
-            const tag = s.status === 'default' ? h('i', { class: 'tag est', text: '估' }) : s.status === 'missing' ? h('i', { class: 'tag miss', text: '缺' }) : null;
+            const tag =
+              s.status === 'default'
+                ? h('i', { class: 'tag est', text: '估' })
+                : s.status === 'missing'
+                  ? h('i', { class: 'tag miss', text: '缺' })
+                  : null;
             return h(
               'td',
               {},
-              h('span', { class: 'sub-val' }, h('span', { class: 'sv-text', text: s.display ?? '—' }), s.score == null ? null : h('span', { class: 'sv-score', text: String(Math.round(s.score)) }), tag),
+              h(
+                'span',
+                { class: 'sub-val' },
+                h('span', { class: 'sv-text', text: s.display ?? '—' }),
+                s.score == null ? null : h('span', { class: 'sv-score', text: String(Math.round(s.score)) }),
+                tag,
+              ),
             );
           }),
         ),
@@ -184,7 +256,11 @@ function matrix(rows) {
     { class: 'card table-card' },
     h('div', { class: 'card-h' }, h('h3', {}, '维度与指标明细'), h('div', { class: 'card-tools' }, btn)),
     h('div', { class: 'table-wrap' }, table),
-    h('p', { class: 'table-foot' }, '「估」= 用城市中位数补齐，参与打分但置信度打折；「缺」= 无依据，该子指标退出计算。'),
+    h(
+      'p',
+      { class: 'table-foot' },
+      '「估」= 用城市中位数补齐，参与打分但置信度打折；「缺」= 无依据，该子指标退出计算。',
+    ),
   );
 }
 
@@ -209,7 +285,12 @@ export function renderReport(root) {
             ? `${skipped.map((r) => `「${offerTitle(r.offer, 0)}」`).join('、')} 缺月薪，未参与排名。月薪是这套模型的锚点，缺了不猜——补齐后会自动加入比较。`
             : '回到第一步，至少填一份 Offer 的月薪。',
         ),
-        h('button', { class: 'btn primary', attrs: { type: 'button' }, text: '去填写', on: { click: () => store.setStep(1) } }),
+        h('button', {
+          class: 'btn primary',
+          attrs: { type: 'button' },
+          text: '去填写',
+          on: { click: () => store.setStep(1) },
+        }),
       ),
     );
     return;
@@ -237,14 +318,37 @@ export function renderReport(root) {
       'div',
       { class: 'head-badges' },
       h('span', { class: `badge ${report.A.level.tone}` }, `${report.A.level.label} · ${report.A.level.code}`),
-      h('span', { class: 'badge info' }, `置信度 ${report.A.confidence} · ${confidenceLabel(report.A.confidence).text}`),
+      h(
+        'span',
+        { class: 'badge info' },
+        `置信度 ${report.A.confidence} · ${confidenceLabel(report.A.confidence).text}`,
+      ),
       report.isTie ? h('span', { class: 'badge warn' }, `前两名仅差 ${report.margin.toFixed(1)} 分`) : null,
-      h('span', { class: 'badge gray' }, `${rows.length} 份参与比较${(ranked.skipped ?? []).length ? ` · ${ranked.skipped.length} 份缺月薪` : ''} · ${DIM_KEYS.length} 个维度`),
+      h(
+        'span',
+        { class: 'badge gray' },
+        `${rows.length} 份参与比较${(ranked.skipped ?? []).length ? ` · ${ranked.skipped.length} 份缺月薪` : ''} · ${DIM_KEYS.length} 个维度`,
+      ),
     ),
   );
 
   /* 排名 + 雷达 */
-  const grid = h('div', { class: 'rep-grid' }, rankCard(rows, SERIES_COLORS), h('section', { class: 'card radar-card' }, h('div', { class: 'card-h' }, h('h3', {}, '五维雷达'), h('span', { class: 'card-sub', text: '同一把尺子，看谁在哪一维凸出' })), renderRadar(rows)));
+  const grid = h(
+    'div',
+    { class: 'rep-grid' },
+    rankCard(rows, SERIES_COLORS),
+    h(
+      'section',
+      { class: 'card radar-card' },
+      h(
+        'div',
+        { class: 'card-h' },
+        h('h3', {}, '五维雷达'),
+        h('span', { class: 'card-sub', text: '同一把尺子，看谁在哪一维凸出' }),
+      ),
+      renderRadar(rows),
+    ),
+  );
 
   /* 缺月薪的 Offer：列出来，但不给分 */
   const skipped = ranked.skipped ?? [];
@@ -266,7 +370,10 @@ export function renderReport(root) {
               'li',
               {},
               h('b', { text: offerTitle(r.offer, 0) }),
-              h('span', { class: 'skip-meta', text: `${offerCityName(r.offer)} · 完整度 ${Math.round(r.completeness * 100)}%` }),
+              h('span', {
+                class: 'skip-meta',
+                text: `${offerCityName(r.offer)} · 完整度 ${Math.round(r.completeness * 100)}%`,
+              }),
               h('span', { class: 'skip-tag', text: '缺月薪' }),
             ),
           ),
@@ -307,7 +414,12 @@ export function renderReport(root) {
     balanceNode = h(
       'section',
       { class: 'card balance-card' },
-      h('div', { class: 'card-h' }, h('h3', {}, '决策天平'), h('div', { class: 'card-tools pair-tools' }, selA, h('span', { class: 'vs', text: 'VS' }), selB)),
+      h(
+        'div',
+        { class: 'card-h' },
+        h('h3', {}, '决策天平'),
+        h('div', { class: 'card-tools pair-tools' }, selA, h('span', { class: 'vs', text: 'VS' }), selB),
+      ),
       renderBalance(rowA, rowB),
     );
     explainNode = explainCard(rowA, rowB, weights);
@@ -323,17 +435,37 @@ export function renderReport(root) {
       'div',
       { class: 'conf-block' },
       h('div', { class: 'conf-num' }, h('b', { text: String(report.A.confidence) }), h('span', {}, '/100')),
-      h('div', { class: 'conf-meta' }, h('b', { text: `置信度${confidenceLabel(report.A.confidence).text}` }), h('span', { text: report.A.level.message })),
+      h(
+        'div',
+        { class: 'conf-meta' },
+        h('b', { text: `置信度${confidenceLabel(report.A.confidence).text}` }),
+        h('span', { text: report.A.level.message }),
+      ),
     ),
     report.warnings.length
-      ? h('ul', { class: 'warn-list' }, report.warnings.map((w) => h('li', { class: `w-${w.tone}` }, h('span', { class: 'w-ic', html: w.tone === 'warn' ? ICONS.warn : ICONS.info }), h('p', { text: w.text }))))
+      ? h(
+          'ul',
+          { class: 'warn-list' },
+          report.warnings.map((w) =>
+            h(
+              'li',
+              { class: `w-${w.tone}` },
+              h('span', { class: 'w-ic', html: w.tone === 'warn' ? ICONS.warn : ICONS.info }),
+              h('p', { text: w.text }),
+            ),
+          ),
+        )
       : h('p', { class: 'muted', text: '没有任何估算或缺失，所有维度都来自你填的数据。' }),
     report.nonQuant.length
       ? h(
           'div',
           { class: 'nonquant' },
           h('div', { class: 'nq-k', text: '没进模型、但必须自己想的' }),
-          h('ul', {}, report.nonQuant.map((t) => h('li', { text: t }))),
+          h(
+            'ul',
+            {},
+            report.nonQuant.map((t) => h('li', { text: t })),
+          ),
           h('p', { class: 'nq-note', text: '落户、买房资格、家庭距离、行业周期这些无法量化，系统不给分，只提醒。' }),
         )
       : null,
@@ -345,6 +477,20 @@ export function renderReport(root) {
   const table = matrix(rows);
 
   /* 底部动作 */
+  const shareBtn = h('button', {
+    class: 'btn ghost',
+    attrs: { type: 'button' },
+    text: '复制分享链接',
+    on: {
+      click: async () => {
+        const link = shareLink(state, APP_VERSION);
+        const okay = await copyText(link);
+        toast(okay ? '链接已复制：对方打开就是只读的同一份结果' : '复制失败了，可以手动选中地址栏');
+        track(EVENTS.copySummary, { what: 'share' });
+      },
+    },
+  });
+
   const actions = h(
     'div',
     { class: 'rep-actions' },
@@ -377,7 +523,10 @@ export function renderReport(root) {
             const lines = [
               report.headline,
               '',
-              ...rows.map((r, i) => `${i + 1}. ${offerTitle(r.offer, r.rank)}（${offerCityName(r.offer)}）${r.score.toFixed(1)} 分`),
+              ...rows.map(
+                (r, i) =>
+                  `${i + 1}. ${offerTitle(r.offer, r.rank)}（${offerCityName(r.offer)}）${r.score.toFixed(1)} 分`,
+              ),
               '',
               '为什么：',
               ...report.reasons.map((r) => `· ${r.text}`),
@@ -396,8 +545,21 @@ export function renderReport(root) {
       h('span', { class: 'btn-ic', html: ICONS.copy }),
       h('span', { text: '复制摘要' }),
     ),
-    h('button', { class: 'btn ghost', attrs: { type: 'button' }, on: { click: () => store.setStep(1) } }, h('span', { text: '调整输入' })),
-    h('button', { class: 'btn ghost', attrs: { type: 'button' }, on: { click: () => store.setStep(2) } }, h('span', { text: '改权重' })),
+    shareBtn,
+    store.state.readOnly
+      ? null
+      : h(
+          'button',
+          { class: 'btn ghost', attrs: { type: 'button' }, on: { click: () => store.setStep(1) } },
+          h('span', { text: '调整输入' }),
+        ),
+    store.state.readOnly
+      ? null
+      : h(
+          'button',
+          { class: 'btn ghost', attrs: { type: 'button' }, on: { click: () => store.setStep(2) } },
+          h('span', { text: '改权重' }),
+        ),
     h(
       'button',
       { class: 'btn ghost print-only-btn', attrs: { type: 'button' }, on: { click: () => window.print() } },

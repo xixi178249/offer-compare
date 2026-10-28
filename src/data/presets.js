@@ -205,11 +205,11 @@ export const DEMO_OFFERS_PARTIAL = [
   },
   {
     ...DEMO_OFFERS[1],
-    overtimeHoursWeekly: null,  // 加班情况不清楚 → 用默认值估算
+    overtimeHoursWeekly: null, // 加班情况不清楚 → 用默认值估算
     teamQuality: null,
   },
   {
     ...DEMO_OFFERS[2],
-    baseMonthly: null,          // 月薪还在谈 → 不参与排名
+    baseMonthly: null, // 月薪还在谈 → 不参与排名
   },
 ];

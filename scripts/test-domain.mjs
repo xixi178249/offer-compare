@@ -138,7 +138,10 @@ check('归因贡献之和 ≈ 总分差', () => {
   const B = ranked.rows[1];
   const c = contributions(A, B);
   const sum = c.reduce((s, x) => s + x.contribution, 0);
-  assert.ok(Math.abs(sum - (A.score - B.score)) < 0.6, `贡献和 ${sum.toFixed(2)} vs 分差 ${(A.score - B.score).toFixed(2)}`);
+  assert.ok(
+    Math.abs(sum - (A.score - B.score)) < 0.6,
+    `贡献和 ${sum.toFixed(2)} vs 分差 ${(A.score - B.score).toFixed(2)}`,
+  );
 });
 check('理由文案含真实数字', () => {
   assert.ok(report.reasons.length >= 2, `理由条数 ${report.reasons.length}`);
@@ -153,16 +156,20 @@ check('打平后重算确实接近相等', () => {
   const rowSelf = ranked.rows.find((r) => report.rows.indexOf(r) === (r === report.A ? 0 : 1));
   void rowSelf;
   // 用变量名回放：把 selfName 对应的 offer 改到 target 再比
-  const selfIsA = report.counterfactual.selfName === report.A.metrics.city.name + ' · Offer 1'
-    || report.rows.findIndex((r) => (r.offer.company ? `${r.offer.company} · ${r.offer.role}` : null) === cf.selfName) === 0
-    || cf.selfName.includes(report.A.offer.company || '###');
+  const selfIsA =
+    report.counterfactual.selfName === report.A.metrics.city.name + ' · Offer 1' ||
+    report.rows.findIndex((r) => (r.offer.company ? `${r.offer.company} · ${r.offer.role}` : null) === cf.selfName) ===
+      0 ||
+    cf.selfName.includes(report.A.offer.company || '###');
   const idx = selfIsA ? 0 : 1;
   const target = ranked.rows[idx];
   const other = ranked.rows[1 - idx];
   const mutated = { ...target.offer };
   if (cf.varKey === 'baseMonthly') mutated.baseMonthly = Math.round(cf.target);
-  else if (cf.varKey === 'rentMonthly') { mutated.rentMode = 'manual'; mutated.rentMonthly = Math.round(cf.target); }
-  else if (cf.varKey === 'overtimeHoursWeekly') mutated.overtimeHoursWeekly = Math.round(cf.target * 10) / 10;
+  else if (cf.varKey === 'rentMonthly') {
+    mutated.rentMode = 'manual';
+    mutated.rentMonthly = Math.round(cf.target);
+  } else if (cf.varKey === 'overtimeHoursWeekly') mutated.overtimeHoursWeekly = Math.round(cf.target * 10) / 10;
   else if (cf.varKey === 'commuteMinutes') mutated.commuteMinutes = Math.round(cf.target);
   else if (cf.varKey === 'roleFit') mutated.roleFit = Math.round(cf.target);
   const s = scoreOffer(mutated, DEFAULT_WEIGHTS).score;
@@ -200,7 +207,8 @@ check('极端值不产生 NaN', () => {
   const s = scoreOffer(weird, DEFAULT_WEIGHTS);
   assert.ok(Number.isFinite(s.score), `score 非法: ${s.score}`);
   for (const d of Object.values(s.dims)) {
-    if (d.score != null) assert.ok(Number.isFinite(d.score) && d.score >= 0 && d.score <= 100, `维度分越界: ${d.id}=${d.score}`);
+    if (d.score != null)
+      assert.ok(Number.isFinite(d.score) && d.score >= 0 && d.score <= 100, `维度分越界: ${d.id}=${d.score}`);
   }
 });
 check('resolveOffer 不修改入参', () => {
@@ -215,12 +223,18 @@ check('负数月薪不会比 0 月薪更高', () => {
   const neg = scoreOffer(createOffer({ ...DEMO_OFFERS[0], baseMonthly: -15000 }, 'neg'), DEFAULT_WEIGHTS);
   const zero = scoreOffer(createOffer({ ...DEMO_OFFERS[0], baseMonthly: 0 }, 'zero'), DEFAULT_WEIGHTS);
   assert.ok(neg.comparable, '有月薪（哪怕是负数）仍然可比');
-  assert.ok(neg.issues.some((i) => i.key === 'baseMonthly'), '应记录一条越界提示');
+  assert.ok(
+    neg.issues.some((i) => i.key === 'baseMonthly'),
+    '应记录一条越界提示',
+  );
   assert.ok(neg.score <= zero.score + 1e-9, `负数不应比 0 高：${neg.score} vs ${zero.score}`);
 });
 check('下班早于上班被拦下（不产生虚假自由时间）', () => {
   const bad = computeMetrics(createOffer({ ...DEMO_OFFERS[0], workStart: 19, workEnd: 9 }, 'w'));
-  assert.ok(bad.issues.some((i) => i.key === 'workEnd'), '应提示上下班时间矛盾');
+  assert.ok(
+    bad.issues.some((i) => i.key === 'workEnd'),
+    '应提示上下班时间矛盾',
+  );
   assert.ok(bad.discretionary < 60, `自由时间不应虚高，实际 ${bad.discretionary}`);
   assert.equal(bad.resolved.workStart, 9);
   assert.equal(bad.resolved.workEnd, 19);

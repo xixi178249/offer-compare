@@ -6,7 +6,7 @@
  * 两个区块都遵循同一条原则：先给模板，再给"让模型改一遍"的按钮。
  * 模型没配 / 调用失败时，界面必须显示"这是模板"，不能把模板冒充成模型输出。
  */
-import { h, toast, ICONS } from './dom.js';
+import { copyText, h } from './dom.js';
 import { buildQuestions, questionsTemplate, summarizeQuestions } from '../domain/ask.js';
 import { AUDIENCES, audienceBrief, negotiationFacts, negotiationTemplate } from '../domain/talk.js';
 import { draftAudience, draftNegotiation, draftQuestions } from '../services/narrate.js';
@@ -14,29 +14,6 @@ import { isReady } from '../services/llm.js';
 
 const TO_LABEL = { hr: '问 HR', manager: '问未来主管', self: '自己查' };
 let audienceId = 'self';
-
-function copyText(text) {
-  const done = () => toast('已复制到剪贴板');
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
-  } else {
-    fallbackCopy(text, done);
-  }
-}
-
-function fallbackCopy(text, done) {
-  const ta = h('textarea', { class: 'copy-sink' });
-  ta.value = text;
-  document.body.append(ta);
-  ta.select();
-  try {
-    document.execCommand('copy');
-    done();
-  } catch {
-    toast('复制失败，手动选中吧');
-  }
-  ta.remove();
-}
 
 function sourceTag(source) {
   return h(
@@ -101,7 +78,10 @@ export function askCard(state, report) {
           const res = await draftQuestions(items);
           out.textContent = res.text;
           out.hidden = false;
-          outTag.replaceChildren(sourceTag(res.source), h('span', { class: 'src-note' }, res.source === 'llm' ? '内容来自模型，数字与清单一致' : res.note || ''));
+          outTag.replaceChildren(
+            sourceTag(res.source),
+            h('span', { class: 'src-note' }, res.source === 'llm' ? '内容来自模型，数字与清单一致' : res.note || ''),
+          );
           btnLlm.disabled = false;
           btnLlm.textContent = '让模型写成话术';
         },
@@ -119,7 +99,11 @@ export function askCard(state, report) {
       h('h2', {}, '该问的问题'),
       h('span', { class: 'card-sub' }, `${stats.total} 条，其中 ${stats.p1} 条必须先问`),
     ),
-    h('p', { class: 'coach-lede' }, '问题不是凭空列的：凡是模型用默认值补过的字段、缺掉的字段、以及反事实指到的那一条，都在下面。'),
+    h(
+      'p',
+      { class: 'coach-lede' },
+      '问题不是凭空列的：凡是模型用默认值补过的字段、缺掉的字段、以及反事实指到的那一条，都在下面。',
+    ),
     list,
     h(
       'div',
@@ -148,11 +132,18 @@ export function talkCard(state, report) {
       h(
         'ul',
         { class: 'talk-points' },
-        ...res.points.map((p) => h('li', { class: `tp ${p.tone}` }, h('span', { class: 'tp-dot' }), h('span', {}, p.text))),
+        ...res.points.map((p) =>
+          h('li', { class: `tp ${p.tone}` }, h('span', { class: 'tp-dot' }), h('span', {}, p.text)),
+        ),
       ),
       h('p', { class: 'talk-caveat' }, res.caveat),
     );
-    tag.replaceChildren(sourceTag(res.source), res.source === 'llm' ? h('span', { class: 'src-note' }, '语气是模型写的，数字没动') : h('span', { class: 'src-note' }, res.note || ''));
+    tag.replaceChildren(
+      sourceTag(res.source),
+      res.source === 'llm'
+        ? h('span', { class: 'src-note' }, '语气是模型写的，数字没动')
+        : h('span', { class: 'src-note' }, res.note || ''),
+    );
   }
   paint({ ...brief, source: 'template' });
 
@@ -213,7 +204,10 @@ export function talkCard(state, report) {
           const res = await draftNegotiation(report);
           negOut.textContent = res.text;
           negOut.hidden = false;
-          negTag.replaceChildren(sourceTag(res.source), h('span', { class: 'src-note' }, res.source === 'llm' ? '数字来自反事实计算' : res.note || ''));
+          negTag.replaceChildren(
+            sourceTag(res.source),
+            h('span', { class: 'src-note' }, res.source === 'llm' ? '数字来自反事实计算' : res.note || ''),
+          );
           negBtn.disabled = false;
           negBtn.textContent = '让模型写邮件';
         },
@@ -231,16 +225,37 @@ export function talkCard(state, report) {
           'div',
           { class: 'neg-main' },
           h('div', { class: 'neg-num' }, facts.target != null ? `¥${facts.target.toLocaleString('en-US')}` : '—'),
-          h('div', { class: 'neg-side' }, h('div', {}, facts.target != null ? '打平所需的月薪 base' : '这份的月薪已经是短板'), facts.basis ? h('div', { class: 'neg-basis' }, facts.basis) : null),
+          h(
+            'div',
+            { class: 'neg-side' },
+            h('div', {}, facts.target != null ? '打平所需的月薪 base' : '这份的月薪已经是短板'),
+            facts.basis ? h('div', { class: 'neg-basis' }, facts.basis) : null,
+          ),
         ),
         facts.asks.length
-          ? h('div', { class: 'neg-asks' }, ...facts.asks.map((a) => h('div', { class: 'neg-ask' }, h('b', {}, a.label), h('span', {}, a.value), a.why ? h('i', {}, a.why) : null)))
+          ? h(
+              'div',
+              { class: 'neg-asks' },
+              ...facts.asks.map((a) =>
+                h(
+                  'div',
+                  { class: 'neg-ask' },
+                  h('b', {}, a.label),
+                  h('span', {}, a.value),
+                  a.why ? h('i', {}, a.why) : null,
+                ),
+              ),
+            )
           : null,
         facts.walkAway ? h('p', { class: 'neg-walk' }, facts.walkAway) : null,
         h(
           'div',
           { class: 'coach-actions' },
-          h('button', { class: 'btn primary', on: { click: () => copyText(negotiationTemplate(report)) } }, '复制邮件模板'),
+          h(
+            'button',
+            { class: 'btn primary', on: { click: () => copyText(negotiationTemplate(report)) } },
+            '复制邮件模板',
+          ),
           negBtn,
         ),
         negTag,

@@ -36,16 +36,32 @@ const top = ranked.rows[0];
 section('A · 问题清单');
 const items = buildQuestions(top, { counterfactual: report.counterfactual, hukouNote: report.nonQuant });
 ok('有清单', items.length >= 5, `got ${items.length}`);
-ok('有必须先问的', items.some((i) => i.priority === 1));
-ok('每条都有问题文本', items.every((i) => typeof i.question === 'string' && i.question.length > 4));
-ok('没有 undefined/NaN 漏出来', items.every((i) => !/undefined|NaN/.test(i.question + i.why)));
+ok(
+  '有必须先问的',
+  items.some((i) => i.priority === 1),
+);
+ok(
+  '每条都有问题文本',
+  items.every((i) => typeof i.question === 'string' && i.question.length > 4),
+);
+ok(
+  '没有 undefined/NaN 漏出来',
+  items.every((i) => !/undefined|NaN/.test(i.question + i.why)),
+);
 ok('id 不重复', new Set(items.map((i) => i.id)).size === items.length);
-ok('按优先级排序', items.every((it, i) => i === 0 || items[i - 1].priority <= it.priority));
+ok(
+  '按优先级排序',
+  items.every((it, i) => i === 0 || items[i - 1].priority <= it.priority),
+);
 
 const ids = new Set(items.map((i) => i.id));
 ok('必问条款在清单里', ids.has('written'));
 ok('至少一条稳定性/合同相关', ids.has('contract') || ids.has('employer'));
-ok('覆盖 3 个以上主题', Object.keys(summarizeQuestions(items).byTopic).length >= 3, JSON.stringify(summarizeQuestions(items).byTopic));
+ok(
+  '覆盖 3 个以上主题',
+  Object.keys(summarizeQuestions(items).byTopic).length >= 3,
+  JSON.stringify(summarizeQuestions(items).byTopic),
+);
 
 // 只填月薪的 Offer：时间/居住/成长全靠默认值，问题必须把这些默认值点出来
 const bare = rankOffers([createOffer({ cityId: 'shenzhen', baseMonthly: 18000 })], weights).rows[0];
@@ -62,7 +78,10 @@ ok('模板带分组', tpl.includes('【问'), tpl.slice(0, 40));
 ok('模板条数对得上', (tpl.match(/\n\d+\. /g) || []).length + 1 >= items.filter((i) => i.to !== 'self').length - 2);
 
 section('A · 缺月薪的 Offer');
-const partial = rankOffers(DEMO_OFFERS_PARTIAL.map((o, i) => createOffer(o, `p${i}`)), weights);
+const partial = rankOffers(
+  DEMO_OFFERS_PARTIAL.map((o, i) => createOffer(o, `p${i}`)),
+  weights,
+);
 const missingRow = (partial.skipped || [])[0];
 if (missingRow) {
   const qs = buildQuestions(missingRow, {});
@@ -92,7 +111,17 @@ if (facts) {
   const mail = negotiationTemplate(report);
   ok('邮件有主题', mail.startsWith('主题：'), mail.slice(0, 20));
   ok('邮件无 NaN', !/NaN|undefined/.test(mail));
-  ok('邮件里出现了期望数字', facts.target == null || mail.includes(String(facts.target).replace(/\B(?=(\d{3})+(?!\d))/g, ',').replace(/^/, '¥')) || mail.includes('¥'), mail.slice(0, 80));
+  ok(
+    '邮件里出现了期望数字',
+    facts.target == null ||
+      mail.includes(
+        String(facts.target)
+          .replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+          .replace(/^/, '¥'),
+      ) ||
+      mail.includes('¥'),
+    mail.slice(0, 80),
+  );
 }
 
 console.log(`\n${pass} passed${fail ? `，${fail} failed` : '，全部通过'}`);

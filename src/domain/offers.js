@@ -35,7 +35,7 @@ export const EMPTY_OFFER = {
   bonusAnnual: 0,
   subsidyMonthly: 0,
   // 居住成本
-  rentMode: 'share',      // share 合租 | whole 整租 | manual 手动填租金
+  rentMode: 'share', // share 合租 | whole 整租 | manual 手动填租金
   rentMonthly: null,
   livingMonthly: null,
   commuteMinutes: null,
@@ -51,6 +51,8 @@ export const EMPTY_OFFER = {
   roleFit: 60,
   teamQuality: 60,
   targetIndustry: 'internet',
+  // 居住面积：留空就按租住方式推断（14㎡ 合租 / 55㎡ 整租），填了就用填的
+  areaM2: null,
   // 稳定性（第 5 维）：这两项没有兜底，没填就是没填
   employerType: null,
   employment: null,
@@ -92,6 +94,7 @@ export const FIELD_RANGES = {
   roleFit: [0, 100],
   teamQuality: [0, 100],
   companyTier: [1, 5],
+  areaM2: [5, 200],
 };
 
 const FIELD_LABELS = {
@@ -110,6 +113,7 @@ const FIELD_LABELS = {
   roleFit: '岗位匹配度',
   teamQuality: '团队氛围',
   companyTier: '公司层级',
+  areaM2: '居住面积',
 };
 
 const showNum = (n) => (Number.isInteger(n) ? n.toLocaleString('zh-CN') : String(Math.round(n * 100) / 100));
@@ -153,7 +157,7 @@ export function resolveOffer(offer) {
     return fallback;
   };
 
-  const base = pick('baseMonthly', null);            // 不兜底
+  const base = pick('baseMonthly', null); // 不兜底
   const months = pick('monthsPerYear', 13);
   const bonus = pick('bonusAnnual', 0);
   const subsidy = pick('subsidyMonthly', 0);
@@ -209,30 +213,60 @@ export function resolveOffer(offer) {
   const employment = EMPLOYMENT_MAP[offer.employment] ? offer.employment : null;
   status.employment = employment ? 'known' : 'missing';
 
-  // "住得开不开"：整租一居 ≈ 55㎡，合租单间 ≈ 14㎡；手动租金按相对城市整租价推断
+  // "住得开不开"：用户填了面积就用它；没填才按租住方式推断
+  // （整租一居 ≈ 55㎡、合租单间 ≈ 14㎡）。推断值只是代理变量，状态标 default，
+  // 不会再因为"手动填租金"而让面积从 14 跳到 55——那会让分数在阈值处不连续。
   let areaM2;
-  if (offer.rentMode === 'whole') areaM2 = 55;
-  else if (offer.rentMode === 'share') areaM2 = 14;
-  else if (rent != null) areaM2 = rent >= city.rentWhole * 0.7 ? 55 : 14;
-  else areaM2 = null;
-  if (!isBlank(offer.rentMonthly) && offer.rentMode === 'manual') status.areaM2 = 'known';
-  else if (areaM2 != null) status.areaM2 = 'default';
-  else status.areaM2 = 'missing';
+  const manualArea = toNumber(offer.areaM2);
+  if (manualArea !== null) {
+    areaM2 = clampField('areaM2', manualArea);
+    status.areaM2 = 'known';
+  } else {
+    if (offer.rentMode === 'whole') areaM2 = 55;
+    else if (offer.rentMode === 'share') areaM2 = 14;
+    else if (rent != null) areaM2 = rent >= city.rentWhole * 0.7 ? 55 : 14;
+    else areaM2 = null;
+    status.areaM2 = areaM2 != null ? 'default' : 'missing';
+  }
 
   return {
     city,
     industry,
-    base, months, bonus, subsidy,
-    rent, living, commute, areaM2,
-    workStart, workEnd, workDays, overtime, leave, weekendDuty,
-    tier, roleFit, teamQuality,
-    employerType, employment,
+    base,
+    months,
+    bonus,
+    subsidy,
+    rent,
+    living,
+    commute,
+    areaM2,
+    workStart,
+    workEnd,
+    workDays,
+    overtime,
+    leave,
+    weekendDuty,
+    tier,
+    roleFit,
+    teamQuality,
+    employerType,
+    employment,
     status,
     issues,
   };
 }
 
-const CORE_KEYS = ['baseMonthly', 'monthsPerYear', 'rentMonthly', 'livingMonthly', 'commuteMinutes', 'overtimeHoursWeekly', 'annualLeaveDays', 'roleFit', 'companyTier'];
+const CORE_KEYS = [
+  'baseMonthly',
+  'monthsPerYear',
+  'rentMonthly',
+  'livingMonthly',
+  'commuteMinutes',
+  'overtimeHoursWeekly',
+  'annualLeaveDays',
+  'roleFit',
+  'companyTier',
+];
 
 /** 填写完整度 0-1（只统计核心字段，用于置信度里的"人类努力"项） */
 export function completeness(offer) {

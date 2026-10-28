@@ -1,5 +1,6 @@
 import { DEFAULT_WEIGHTS, DEMO_OFFERS, DEMO_OFFERS_PARTIAL } from '../data/presets.js';
-import { PROFILE_PAIRS } from '../data/profiles.js';
+import { PROFILE_PAIRS, PROFILE_VERSION } from '../data/profiles.js';
+import { decodeShare } from '../services/share.js';
 import { createOffer } from '../domain/offers.js';
 import { fitWeights, consistencyOf } from '../domain/calibrate.js';
 
@@ -25,7 +26,7 @@ const KEY = TEST_MODE ? 'offer-compare:v2:test' : 'offer-compare:v2';
 const LEGACY_KEY = 'offer-compare:v1';
 
 function emptyElicit() {
-  return { choices: [], done: false, accuracy: null, consistency: null, samples: 0 };
+  return { choices: [], done: false, accuracy: null, consistency: null, samples: 0, version: PROFILE_VERSION };
 }
 
 function initialState() {
@@ -41,6 +42,7 @@ function initialState() {
     persona: 'balanced',
     pair: null,
     demo: TEST_MODE ? 'test' : 'full',
+    readOnly: false,
     elicit: emptyElicit(),
   };
 }
@@ -73,12 +75,40 @@ function normalize(saved) {
     },
   };
   state.weights = { ...(state.weightSource === 'fitted' ? fittedWeights : selfWeights) };
+
+  // 题库升级或题目数量对不上：旧的选择记录不可比，清掉并留个标记让界面提示重测。
+  // 不清就是"用旧题算新权重"，比没有更糟。
+  if (state.elicit.version !== PROFILE_VERSION || state.elicit.choices.length > PROFILE_PAIRS.length) {
+    state.elicit = { ...emptyElicit(), stale: true };
+    state.fittedWeights = null;
+    if (state.weightSource === 'fitted') {
+      state.weightSource = 'self';
+      state.weights = { ...state.selfWeights };
+    }
+  }
   return state;
 }
 
-/** 允许用链接直达某个步骤：index.html#step=3&demo=partial */
+/** 允许用链接直达某个步骤：index.html#step=3&demo=partial；#r=<分享串> 进只读模式 */
 function applyHash(state) {
   const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+
+  // 别人分享来的结果：只读。装进来是为了让对面看到"同一份数据、同一套算法"算出的结论，
+  // 不是让他改我的表。
+  const shared = params.get('r');
+  if (shared) {
+    const res = decodeShare(shared);
+    if (res.ok) {
+      state.offers = res.data.offers.map((o) => createOffer(o));
+      if (res.data.selfWeights) state.selfWeights = { ...state.selfWeights, ...res.data.selfWeights };
+      if (res.data.fittedWeights) state.fittedWeights = { ...res.data.fittedWeights };
+      state.weightSource = res.data.fittedWeights ? 'fitted' : 'self';
+      state.weights = { ...(state.weightSource === 'fitted' ? state.fittedWeights : state.selfWeights) };
+      state.readOnly = true;
+      state.demo = 'shared';
+      state.step = 4;
+    }
+  }
   const demo = params.get('demo');
   if (demo === 'full' || demo === 'partial') {
     const list = demo === 'partial' ? DEMO_OFFERS_PARTIAL : DEMO_OFFERS;
@@ -216,7 +246,10 @@ export const store = {
   /* --------------------------- 权重 --------------------------- */
 
   syncWeights() {
-    const src = this.state.weightSource === 'fitted' && this.state.fittedWeights ? this.state.fittedWeights : this.state.selfWeights;
+    const src =
+      this.state.weightSource === 'fitted' && this.state.fittedWeights
+        ? this.state.fittedWeights
+        : this.state.selfWeights;
     this.state.weights = { ...src };
   },
 
@@ -301,6 +334,8 @@ export const store = {
   },
 
   loadDemo(kind) {
+    // 实测模式不载入示例：一是避免把示例当成自己的数据，二是防止覆盖陌生人的填写
+    if (TEST_MODE) return false;
     const list = kind === 'partial' ? DEMO_OFFERS_PARTIAL : DEMO_OFFERS;
     this.state.offers = list.map((o) => createOffer(o));
     this.state.demo = kind;

@@ -37,11 +37,7 @@ ok('"¥18,000" → 18000', coerceMoney('¥18,000').value === 18000);
 ok('"月薪 2 万" → 20000', coerceMoney('月薪 2 万').value === 20000);
 ok('"15-18k" 取低值 15000', coerceMoney('15-18k').value === 15000);
 ok('"15-18k" 留下区间说明', /区间/.test(coerceMoney('15-18k').note || ''));
-ok(
-  '"15k×15" 只取月薪，不把月数当工资',
-  coerceMoney('15k×15').value === 15000,
-  `实际 ${coerceMoney('15k×15').value}`,
-);
+ok('"15k×15" 只取月薪，不把月数当工资', coerceMoney('15k×15').value === 15000, `实际 ${coerceMoney('15k×15').value}`);
 ok('给不出数字时返回 null 而不是 0', coerceMoney('面议').value === null);
 
 console.log('\n[2] 计数归一');
@@ -91,7 +87,10 @@ ok('统计到已填数量', res.filled === 5 && res.total === EXTRACT_FIELDS.len
 
 const clamped = normalizeExtraction({ fields: { baseMonthly: { value: 999999, confidence: 0.9 } } });
 ok('越界月薪被钳制到上限', clamped.patch.baseMonthly === 500000);
-ok('钳制会留下 issue', clamped.issues.some((i) => /超出合理范围/.test(i.text)));
+ok(
+  '钳制会留下 issue',
+  clamped.issues.some((i) => /超出合理范围/.test(i.text)),
+);
 
 const flat = normalizeExtraction({ baseMonthly: 18000, cityId: 'shenzhen' });
 ok('没有 fields 包裹的平铺结构也能读', flat.patch.baseMonthly === 18000 && flat.patch.cityId === 'shenzhen');
@@ -131,9 +130,17 @@ const madeUp = normalizeExtraction(
 );
 const madeUpField = madeUp.fields.find((f) => f.key === 'bonusAnnual');
 ok('依据在原文里找不到时降级成待确认', madeUpField.status === 'low');
-ok('降级会写明原因', madeUp.issues.some((i) => /依据没能在原文里找到/.test(i.text)));
+ok(
+  '降级会写明原因',
+  madeUp.issues.some((i) => /依据没能在原文里找到/.test(i.text)),
+);
 ok('降级但值仍保留，交给人判断', madeUp.patch.bonusAnnual === 60000);
-ok('没传原文时不做核对（不误伤）', normalizeExtraction({ fields: { bonusAnnual: { value: 1, confidence: 0.9, evidence: '随便' } } }).fields.find((f) => f.key === 'bonusAnnual').evidenceOk === null);
+ok(
+  '没传原文时不做核对（不误伤）',
+  normalizeExtraction({ fields: { bonusAnnual: { value: 1, confidence: 0.9, evidence: '随便' } } }).fields.find(
+    (f) => f.key === 'bonusAnnual',
+  ).evidenceOk === null,
+);
 
 /* ---------- [8] 主观字段：0–100 打分、枚举、来源标记 ---------- */
 console.log('\n[8] 主观字段与来源');
@@ -145,8 +152,14 @@ ok('超过 100 被夹到 100', coerceScore('120').value === 100);
 ok('负数夹到 0', coerceScore('-8').value === 0);
 ok('认不出时不瞎给分', coerceScore('还行吧').value === null);
 
-ok('“央企”映射到 soe-central', coerceEnum('央企', EMPLOYER_TYPES) .value === 'soe-central');
-ok('“国家电网”这类具体单位也能归到央企', normalizeExtraction({ fields: { employerType: { value: '国家电网', confidence: 0.9, evidence: '国家电网' } } }, '国家电网').patch.employerType === 'soe-central');
+ok('“央企”映射到 soe-central', coerceEnum('央企', EMPLOYER_TYPES).value === 'soe-central');
+ok(
+  '“国家电网”这类具体单位也能归到央企',
+  normalizeExtraction(
+    { fields: { employerType: { value: '国家电网', confidence: 0.9, evidence: '国家电网' } } },
+    '国家电网',
+  ).patch.employerType === 'soe-central',
+);
 ok('“编制内”映射到 bianzhi', coerceEnum('编制内', EMPLOYMENTS).value === 'bianzhi');
 ok('对不上就留空并说明', coerceEnum('外星单位', EMPLOYER_TYPES).value === null);
 

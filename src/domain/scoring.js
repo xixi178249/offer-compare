@@ -145,21 +145,26 @@ export function rankOffers(offers, weights) {
   rows.forEach((r, i) => {
     r.rank = i;
     r.gapToTop = top == null ? null : top - r.score;
-    r.gapToNext = i === 0 ? null : rows[i - 1].score - r.score;
+    r.gapToNext = i === 0 ? null : rows[i - 1].score - r.score; // 与上一名（更高分）的差距
+    r.gapToBelow = i + 1 < rows.length ? r.score - rows[i + 1].score : null; // 与下一名（更低分）的差距
   });
   const margin = rows.length > 1 ? rows[0].score - rows[1].score : 0;
   rows.forEach((r) => {
-    r.confidence = confidenceOf(r, margin);
+    // 置信度看"离最近的那个名次有多远"：第 3、4 名不该借用第一名的分差。
+    const gaps = [r.gapToNext, r.gapToBelow].filter((g) => g != null && Number.isFinite(g));
+    r.nearestGap = gaps.length ? Math.min(...gaps) : 10; // 只有一份时没有邻居，按"不确定"兜底
+    r.confidence = confidenceOf(r, r.nearestGap);
   });
   return { rows, skipped, margin, isTie: margin < 2.5, weightNorm: normalizeWeights(weights) };
 }
 
 /**
- * 置信度：数据覆盖率（占大头）+ 与第二名的差距 + 用户填表完整度
+ * 置信度：数据覆盖率（占大头）+ 与最近名次的差距 + 用户填表完整度
  * 差距小不代表"错"，只代表"别信排名，要信解释"。
+ * gap 是"离最近的那个名次有多远"，不是"离第一名有多远"。
  */
-export function confidenceOf(row, margin) {
-  const marginPart = Math.min(1, Math.max(0, margin) / 10);
+export function confidenceOf(row, gap) {
+  const marginPart = Math.min(1, Math.max(0, gap) / 10);
   const conf = 0.55 * row.coverage + 0.25 * marginPart + 0.2 * (row.completeness ?? 0.5);
   return Math.round(Math.min(0.99, Math.max(0.05, conf)) * 100);
 }

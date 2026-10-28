@@ -5,7 +5,13 @@ import { DIM_KEYS, normalizeWeights, rankOffers } from '../domain/scoring.js';
 import { offerTitle, offerCityName } from '../domain/offers.js';
 import { SERIES_COLORS } from './radar.js';
 
-const DIM_ICON = { income: ICONS.piggy, time: ICONS.clock, living: ICONS.home, growth: ICONS.trend, stability: ICONS.shield };
+const DIM_ICON = {
+  income: ICONS.piggy,
+  time: ICONS.clock,
+  living: ICONS.home,
+  growth: ICONS.trend,
+  stability: ICONS.shield,
+};
 
 export function renderStep2(root) {
   const weights = { ...store.state.selfWeights };
@@ -16,9 +22,17 @@ export function renderStep2(root) {
     { class: 'step-head' },
     h('p', { class: 'eyebrow', text: 'STEP 2 / 4 · 偏好权重' }),
     h('h1', {}, '同一个 Offer，在不同人眼里分数不同'),
-    h('p', { class: 'lede' }, '权重只改变"综合分"的加总方式，不改变任何一项的原始得分。拖动看看排名什么时候翻转 —— 那才是你真正在意的东西。'),
+    h(
+      'p',
+      { class: 'lede' },
+      '权重只改变"综合分"的加总方式，不改变任何一项的原始得分。拖动看看排名什么时候翻转 —— 那才是你真正在意的东西。',
+    ),
     calibrated
-      ? h('p', { class: 'calib-hint' }, '你已经校准过。这里改的是「自评权重」，改完会切回自评口径；实测权重仍保留，可在结果页随时对比。')
+      ? h(
+          'p',
+          { class: 'calib-hint' },
+          '你已经校准过。这里改的是「自评权重」，改完会切回自评口径；实测权重仍保留，可在结果页随时对比。',
+        )
       : null,
   );
 
@@ -53,7 +67,14 @@ export function renderStep2(root) {
   const rows = DIMENSIONS.map((d) => {
     shareEls[d.id] = h('span', { class: 'w-share', text: '' });
     valueEls[d.id] = h('b', { class: 'w-num', text: String(weights[d.id] ?? 50) });
-    const inp = h('input', { class: 'range', type: 'range', min: '0', max: '100', step: '1', value: weights[d.id] ?? 50 });
+    const inp = h('input', {
+      class: 'range',
+      type: 'range',
+      min: '0',
+      max: '100',
+      step: '1',
+      value: weights[d.id] ?? 50,
+    });
     paintRange(inp);
     sliderEls[d.id] = inp;
     inp.addEventListener('input', () => {
@@ -71,7 +92,12 @@ export function renderStep2(root) {
       h(
         'div',
         { class: 'w-main' },
-        h('div', { class: 'w-top' }, h('span', { class: 'w-name', text: d.name }), h('span', { class: 'w-q', text: d.question })),
+        h(
+          'div',
+          { class: 'w-top' },
+          h('span', { class: 'w-name', text: d.name }),
+          h('span', { class: 'w-q', text: d.question }),
+        ),
         h('div', { class: 'w-slider' }, inp),
       ),
       h('div', { class: 'w-val' }, valueEls[d.id], shareEls[d.id]),
@@ -85,28 +111,39 @@ export function renderStep2(root) {
     const ranked = rankOffers(store.state.offers, weights);
     const nodes = [
       h('div', { class: 'pv-head' }, h('span', {}, '当前权重下的排序'), h('em', {}, '实时')),
-      ...ranked.rows.slice(0, 3).map((r, i) =>
-        h(
-          'div',
-          { class: 'pv-row' },
-          h('span', { class: 'pv-rank', text: String(i + 1) }),
+      ...ranked.rows
+        .slice(0, 3)
+        .map((r, i) =>
           h(
             'div',
-            { class: 'pv-main' },
+            { class: 'pv-row' },
+            h('span', { class: 'pv-rank', text: String(i + 1) }),
             h(
               'div',
-              { class: 'pv-top' },
-              h('span', { class: 'pv-name', text: offerTitle(r.offer, r.rank) }),
-              h('span', { class: 'pv-city', text: offerCityName(r.offer) }),
-              h('span', { class: 'pv-score', text: num(r.score, 1) }),
+              { class: 'pv-main' },
+              h(
+                'div',
+                { class: 'pv-top' },
+                h('span', { class: 'pv-name', text: offerTitle(r.offer, r.rank) }),
+                h('span', { class: 'pv-city', text: offerCityName(r.offer) }),
+                h('span', { class: 'pv-score', text: num(r.score, 1) }),
+              ),
+              h(
+                'div',
+                { class: 'pv-bar' },
+                h('i', { style: { width: `${r.score}%`, background: SERIES_COLORS[i % SERIES_COLORS.length] } }),
+              ),
             ),
-            h('div', { class: 'pv-bar' }, h('i', { style: { width: `${r.score}%`, background: SERIES_COLORS[i % SERIES_COLORS.length] } })),
           ),
         ),
-      ),
     ];
     if (ranked.isTie) {
-      nodes.push(h('p', { class: 'pv-note', text: `前两名只差 ${ranked.margin.toFixed(1)} 分，基本打平 —— 别纠结排名，去看取舍项。` }));
+      nodes.push(
+        h('p', {
+          class: 'pv-note',
+          text: `前两名只差 ${ranked.margin.toFixed(1)} 分，基本打平 —— 别纠结排名，去看取舍项。`,
+        }),
+      );
     }
     preview.replaceChildren(...nodes);
   }
@@ -133,13 +170,23 @@ export function renderStep2(root) {
     h(
       'div',
       { class: 'card persona-card' },
-      h('div', { class: 'card-h' }, h('h3', {}, '选一个"你是谁"'), h('span', { class: 'card-sub', text: '点击套用预设权重，之后可以手动微调' })),
+      h(
+        'div',
+        { class: 'card-h' },
+        h('h3', {}, '选一个"你是谁"'),
+        h('span', { class: 'card-sub', text: '点击套用预设权重，之后可以手动微调' }),
+      ),
       personaRow,
     ),
     h(
       'div',
       { class: 'card weight-card' },
-      h('div', { class: 'card-h' }, h('h3', {}, '五个维度，谁更重要'), h('span', { class: 'card-sub', text: '0 = 完全不在乎，100 = 极其重要' })),
+      h(
+        'div',
+        { class: 'card-h' },
+        h('h3', {}, '五个维度，谁更重要'),
+        h('span', { class: 'card-sub', text: '0 = 完全不在乎，100 = 极其重要' }),
+      ),
       h('div', { class: 'w-list' }, rows),
     ),
     h('div', { class: 'card pv-card' }, preview),

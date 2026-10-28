@@ -186,7 +186,13 @@ export const EMPLOYER_TYPES = [
 export const EMPLOYMENTS = [
   { id: 'bianzhi', name: '编制内', short: '编制', score: 100, note: '进编制、占岗位、走人事流程' },
   { id: 'formal', name: '正式合同（长期 / 无固定期限）', short: '正式', score: 78, note: '直接与用人单位签约' },
-  { id: 'fixed-term', name: '固定期限合同（项目制 / 2–3 年一签）', short: '固定期限', score: 58, note: '到期是否续签是变量' },
+  {
+    id: 'fixed-term',
+    name: '固定期限合同（项目制 / 2–3 年一签）',
+    short: '固定期限',
+    score: 58,
+    note: '到期是否续签是变量',
+  },
   { id: 'intern', name: '实习 / 试用期', short: '试用', score: 42, note: '还没转正，先别按正式待遇算' },
   { id: 'dispatch', name: '外包 / 劳务派遣', short: '派遣', score: 25, note: '同工不同酬的常见来源' },
 ];
@@ -216,16 +222,28 @@ export function matchEmployer(company) {
       return {
         typeId: 'soe-central',
         hit: soe,
-        evidence: `公司名命中《${CENTRAL_SOE_SOURCE.label}》（${CENTRAL_SOE_SOURCE.date} 版）里的「${soe}」`,
+        evidence: `名录里有「${soe}」`,
         source: CENTRAL_SOE_SOURCE,
       };
     }
   }
 
   const patterns = [
-    { re: /(研究院|研究所|科学院|医院|大学|学院|学校|疾控|气象局|规划院|设计院)/, typeId: 'public', why: '名称像科研院所 / 学校 / 医院' },
-    { re: /(国家电网|南方电网|烟草|铁路局|国铁|中烟|供电局|水利局|财政局|税务局)/, typeId: 'soe-central', why: '名称像电网 / 烟草 / 铁路等系统单位' },
-    { re: /(城投|城建投资|国有资产|国资运营|交通投资|水务集团|燃气集团)/, typeId: 'soe-local', why: '名称像地方国资平台' },
+    {
+      re: /(研究院|研究所|科学院|医院|大学|学院|学校|疾控|气象局|规划院|设计院)/,
+      typeId: 'public',
+      why: '名称像科研院所 / 学校 / 医院',
+    },
+    {
+      re: /(国家电网|南方电网|烟草|铁路局|国铁|中烟|供电局|水利局|财政局|税务局)/,
+      typeId: 'soe-central',
+      why: '名称像电网 / 烟草 / 铁路等系统单位',
+    },
+    {
+      re: /(城投|城建投资|国有资产|国资运营|交通投资|水务集团|燃气集团)/,
+      typeId: 'soe-local',
+      why: '名称像地方国资平台',
+    },
     { re: /(外包|人力|劳务|派遣|众包)/, typeId: 'outsource', why: '名称像人力 / 外包服务商' },
     { re: /(银行|证券|保险|基金)/, typeId: 'soe-local', why: '金融机构，性质要看具体股东（这里先按国企估）' },
   ];

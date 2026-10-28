@@ -1,5 +1,5 @@
 /**
- * 第三步：10 次强制二选一，用来反推权重。
+ * 第三步：N 轮强制二选一（N = PROFILE_PAIRS.length），用来反推权重。
  *
  * 这里刻意不显示公司、城市、薪资这些"故事"，
  * 只给五个维度的分数条——否则用户会去选"看起来体面"的那份，而不是自己真正想要的。
@@ -69,7 +69,12 @@ function sideCard(profile, side, pair) {
     h(
       'li',
       { class: 'pc-dim' },
-      h('span', { class: 'pc-dn' }, h('i', { class: 'dot', style: { background: DIM_MAP[k].color } }), DIM_MAP[k].short),
+      h(
+        'span',
+        { class: 'pc-dn' },
+        h('i', { class: 'dot', style: { background: DIM_MAP[k].color } }),
+        DIM_MAP[k].short,
+      ),
       h('div', { class: 'pc-bar' }, h('i', { style: { width: `${profile[k]}%`, background: DIM_MAP[k].color } })),
       h('b', { class: 'pc-dv', text: String(profile[k]) }),
     ),
@@ -104,8 +109,12 @@ export function renderCalibrate(root) {
     'header',
     { class: 'rep-head calib-head' },
     h('p', { class: 'eyebrow', text: `STEP 3 / 4 · 偏好校准 · ${idx} / ${TOTAL}` }),
-    h('h1', {}, '别急着说自己看重什么，先选 10 次'),
-    h('p', { class: 'lede' }, '下面的两份"画像"各有长短，没有正确答案。按直觉点，选你此刻真的愿意去的那份——10 次之后，系统会算出你实际在权衡什么，并和第二步的自评对比。'),
+    h('h1', {}, `别急着说自己看重什么，先选 ${TOTAL} 次`),
+    h(
+      'p',
+      { class: 'lede' },
+      `下面的两份"画像"各有长短，没有正确答案。按直觉点，选你此刻真的愿意去的那份——${TOTAL} 次之后，系统会算出你实际在权衡什么，并和第二步的自评对比。`,
+    ),
   );
 
   if (elicit.done) {
@@ -134,8 +143,16 @@ export function renderCalibrate(root) {
         h(
           'div',
           { class: 'done-actions' },
-          h('button', { class: 'btn primary', attrs: { type: 'button' }, on: { click: () => store.setStep(4) } }, '去看结果 →'),
-          h('button', { class: 'btn ghost', attrs: { type: 'button' }, on: { click: () => store.resetCalibration() } }, '重新校准'),
+          h(
+            'button',
+            { class: 'btn primary', attrs: { type: 'button' }, on: { click: () => store.setStep(4) } },
+            '去看结果 →',
+          ),
+          h(
+            'button',
+            { class: 'btn ghost', attrs: { type: 'button' }, on: { click: () => store.resetCalibration() } },
+            '重新校准',
+          ),
         ),
       ),
     );
@@ -156,8 +173,16 @@ export function renderCalibrate(root) {
         h(
           'div',
           { class: 'done-actions' },
-          h('button', { class: 'btn primary', attrs: { type: 'button' }, on: { click: () => store.resetCalibration() } }, '重新校准'),
-          h('button', { class: 'btn ghost', attrs: { type: 'button' }, on: { click: () => store.setStep(4) } }, '先看结果'),
+          h(
+            'button',
+            { class: 'btn primary', attrs: { type: 'button' }, on: { click: () => store.resetCalibration() } },
+            '重新校准',
+          ),
+          h(
+            'button',
+            { class: 'btn ghost', attrs: { type: 'button' }, on: { click: () => store.setStep(4) } },
+            '先看结果',
+          ),
         ),
       ),
     );
@@ -170,13 +195,32 @@ export function renderCalibrate(root) {
   const arena = h(
     'section',
     { class: 'calib-arena' },
-    h('div', { class: 'progress' }, h('div', { class: 'pdots' }, dots), h('span', { class: 'ptext', text: `第 ${idx + 1} 题 · ${pair.probe}` })),
-    h('div', { class: 'prof-grid' }, sideCard(pair.a, 'a', pair), h('div', { class: 'vs-mid', text: 'VS' }), sideCard(pair.b, 'b', pair)),
+    h(
+      'div',
+      { class: 'progress' },
+      h('div', { class: 'pdots' }, dots),
+      h('span', { class: 'ptext', text: `第 ${idx + 1} 题 · ${pair.probe}` }),
+    ),
+    h(
+      'div',
+      { class: 'prof-grid' },
+      sideCard(pair.a, 'a', pair),
+      h('div', { class: 'vs-mid', text: 'VS' }),
+      sideCard(pair.b, 'b', pair),
+    ),
     h(
       'div',
       { class: 'calib-footbar' },
-      h('p', { class: 'muted small' }, '点击卡片即选中，也可以按 ← / → 或 1 / 2。两轮复测是故意的：同一对画像会左右互换再问一次，用来检查你是不是在点位置。'),
-      h('button', { class: 'link-btn', attrs: { type: 'button' }, on: { click: () => store.setStep(4) } }, '跳过校准，直接用自评权重'),
+      h(
+        'p',
+        { class: 'muted small' },
+        '点击卡片即选中，也可以按 ← / → 或 1 / 2。两轮复测是故意的：同一对画像会左右互换再问一次，用来检查你是不是在点位置。',
+      ),
+      h(
+        'button',
+        { class: 'link-btn', attrs: { type: 'button' }, on: { click: () => store.setStep(4) } },
+        '跳过校准，直接用自评权重',
+      ),
     ),
   );
 

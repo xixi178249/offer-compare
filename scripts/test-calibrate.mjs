@@ -49,10 +49,22 @@ console.log('\n[权重反推]');
   const choices = simulate(truth);
   const fitted = fitWeights(choices, prior);
   const err = mae(fitted.weights, { income: 55, time: 10, living: 12, growth: 23 });
-  ok('能从 10 次选择里大致还原真权重（平均误差 < 16 分）', err < 16, `误差 ${err.toFixed(1)} 分，拟合 ${JSON.stringify(fitted.weights)}`);
+  ok(
+    '能从 10 次选择里大致还原真权重（平均误差 < 16 分）',
+    err < 16,
+    `误差 ${err.toFixed(1)} 分，拟合 ${JSON.stringify(fitted.weights)}`,
+  );
   ok('权重归一后加总为 100', DIM_KEYS.reduce((s, k) => s + fitted.weights[k], 0) === 100);
-  ok('反推结果把收入排到第一', fitted.weights.income === Math.max(...vec(fitted.weights)), JSON.stringify(fitted.weights));
-  ok('与自评出现明显偏移（成长被下调）', fitted.weights.growth - prior.growth < -15, `成长 ${fitted.weights.growth} vs 自评 ${prior.growth}`);
+  ok(
+    '反推结果把收入排到第一',
+    fitted.weights.income === Math.max(...vec(fitted.weights)),
+    JSON.stringify(fitted.weights),
+  );
+  ok(
+    '与自评出现明显偏移（成长被下调）',
+    fitted.weights.growth - prior.growth < -15,
+    `成长 ${fitted.weights.growth} vs 自评 ${prior.growth}`,
+  );
   const shift = describeShift(fitted.weights, prior);
   ok('describeShift 返回 2 条最大偏移', shift.length === 2, JSON.stringify(shift));
   ok('训练集上的解释力不错', fitted.accuracy >= 0.9, `accuracy=${fitted.accuracy?.toFixed(2)}`);
@@ -67,7 +79,11 @@ console.log('\n[权重反推]');
     pick: p.a.income >= p.b.income ? 'a' : 'b',
   }));
   const fitted = fitWeights(choices, { income: 25, time: 25, living: 25, growth: 25 });
-  ok('只看钱的用户，收入权重最高', fitted.weights.income === Math.max(...vec(fitted.weights)), JSON.stringify(fitted.weights));
+  ok(
+    '只看钱的用户，收入权重最高',
+    fitted.weights.income === Math.max(...vec(fitted.weights)),
+    JSON.stringify(fitted.weights),
+  );
   ok('只看钱的用户，收入权重超过 35', fitted.weights.income >= 35, `income=${fitted.weights.income}`);
 }
 
@@ -95,7 +111,10 @@ console.log('\n[一致性]');
 {
   const base = PROFILE_PAIRS.find((p) => p.id === 'income-time' && !p.repeat);
   const swap = PROFILE_PAIRS.find((p) => p.id === 'income-time' && p.repeat);
-  ok('复测轮确实是同一对画像左右互换', JSON.stringify(swap.a) === JSON.stringify(base.b) && JSON.stringify(swap.b) === JSON.stringify(base.a));
+  ok(
+    '复测轮确实是同一对画像左右互换',
+    JSON.stringify(swap.a) === JSON.stringify(base.b) && JSON.stringify(swap.b) === JSON.stringify(base.a),
+  );
 
   const consistent = [
     { id: base.id, a: base.a, b: base.b, pick: 'a' },
@@ -129,8 +148,14 @@ console.log('\n[等价月薪]');
   const sumMoney = eq.rows.reduce((s, r) => s + r.money, 0);
   const expect = (A.score - B.score) * eq.rate;
   ok('折算总额 ≈ 总分差 × 汇率', Math.abs(sumMoney - expect) < 1e-6, `${sumMoney.toFixed(1)} vs ${expect.toFixed(1)}`);
-  ok('维度折算的符号与贡献一致', eq.rows.every((r) => Math.sign(r.money) === Math.sign(r.contribution) || Math.abs(r.contribution) < 1e-9));
-  ok('领先方的维度折出正数（可以用钱换）', eq.rows.filter((r) => r.contribution > 0.1).every((r) => r.money > 0));
+  ok(
+    '维度折算的符号与贡献一致',
+    eq.rows.every((r) => Math.sign(r.money) === Math.sign(r.contribution) || Math.abs(r.contribution) < 1e-9),
+  );
+  ok(
+    '领先方的维度折出正数（可以用钱换）',
+    eq.rows.filter((r) => r.contribution > 0.1).every((r) => r.money > 0),
+  );
 }
 
 {
@@ -153,7 +178,10 @@ console.log('\n[等价月薪]');
     `rows ${ranked.rows.length} / skipped ${ranked.skipped.length}`,
   );
   const eq = equivalences(ranked.rows[0], ranked.rows[0], weights);
-  ok('单份 Offer 的折算不出 NaN', eq.rows.every((r) => r.money == null || Number.isFinite(r.money)));
+  ok(
+    '单份 Offer 的折算不出 NaN',
+    eq.rows.every((r) => r.money == null || Number.isFinite(r.money)),
+  );
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -46,7 +46,10 @@ const offer = (id, patch = {}) => ({
 });
 
 const state = {
-  offers: [offer('a'), offer('b', { cityId: 'shenzhen', company: '某研究所', employerType: 'public', employment: 'bianzhi' })],
+  offers: [
+    offer('a'),
+    offer('b', { cityId: 'shenzhen', company: '某研究所', employerType: 'public', employment: 'bianzhi' }),
+  ],
   selfWeights: { income: 50, time: 50, living: 50, growth: 50, stability: 50 },
   fittedWeights: { income: 22, time: 42, living: 28, growth: 8, stability: 40 },
   weightSource: 'fitted',
@@ -54,7 +57,17 @@ const state = {
 };
 
 /* [1] 导出结构 */
-const out = buildExport(state, { rows: [{ offer: state.offers[0], score: 71.2, coverage: 0.9, level: { code: 'A' }, dims: { income: { score: 70 } } }], margin: 3.1, isTie: false }, '1.9.0');
+const out = buildExport(
+  state,
+  {
+    rows: [
+      { offer: state.offers[0], score: 71.2, coverage: 0.9, level: { code: 'A' }, dims: { income: { score: 70 } } },
+    ],
+    margin: 3.1,
+    isTie: false,
+  },
+  '1.9.0',
+);
 ok('导出带 app 名', out.app === 'offer-compare');
 ok('导出带格式版本', out.format === EXPORT_FORMAT);
 ok('导出带应用版本', out.version === '1.9.0');

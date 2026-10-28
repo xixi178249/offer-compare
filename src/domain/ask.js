@@ -67,7 +67,14 @@ export function buildQuestions(row, ctx = {}) {
 
   // —— 收入结构：最容易被"总包"糊弄的地方
   if (row.comparable === false || m.resolved?.base == null) {
-    push('base', 'money', 'hr', 'p1', '这个岗位的月 base 是多少？发几个月？', '没有月薪，整份 Offer 进不了比较——月薪是模型的锚点，缺了不猜。');
+    push(
+      'base',
+      'money',
+      'hr',
+      'p1',
+      '这个岗位的月 base 是多少？发几个月？',
+      '没有月薪，整份 Offer 进不了比较——月薪是模型的锚点，缺了不猜。',
+    );
   } else {
     const months = fieldStatus(m, 'monthsPerYear');
     if (months !== 'known' || atDefault(row, 'monthsPerYear')) {
@@ -93,7 +100,14 @@ export function buildQuestions(row, ctx = {}) {
     }
     const subsidy = fieldStatus(m, 'subsidyMonthly');
     if (subsidy !== 'known' || atDefault(row, 'subsidyMonthly')) {
-      push('subsidy', 'money', 'hr', 'p2', '有餐补、交通补、租房补、通讯补吗？合计每月多少？', '补贴按月发、不计入社保基数，它比同等金额的 base 更"到手"。');
+      push(
+        'subsidy',
+        'money',
+        'hr',
+        'p2',
+        '有餐补、交通补、租房补、通讯补吗？合计每月多少？',
+        '补贴按月发、不计入社保基数，它比同等金额的 base 更"到手"。',
+      );
     }
   }
 
@@ -121,7 +135,14 @@ export function buildQuestions(row, ctx = {}) {
     );
   }
   if (fieldStatus(m, 'weekendDuty') !== 'known' && m.resolved?.weekendDuty) {
-    push('duty', 'time', 'manager', 'p2', '周末值班怎么轮？有调休或补贴吗？', '周末值班每周要额外扣 6 小时可支配时间。');
+    push(
+      'duty',
+      'time',
+      'manager',
+      'p2',
+      '周末值班怎么轮？有调休或补贴吗？',
+      '周末值班每周要额外扣 6 小时可支配时间。',
+    );
   }
 
   // —— 住与通勤
@@ -151,11 +172,25 @@ export function buildQuestions(row, ctx = {}) {
   // —— 成长：三项主观字段
   const tier = subOf(row, 'tier');
   if (!tier || tier.status !== 'known' || atDefault(row, 'companyTier')) {
-    push('tier', 'growth', 'manager', 'p2', '这个岗位汇报给谁？团队多少人？这个业务线在公司里是主力还是边缘？', '平台层级现在按"中厂"默认值算的，占成长维度 24%。');
+    push(
+      'tier',
+      'growth',
+      'manager',
+      'p2',
+      '这个岗位汇报给谁？团队多少人？这个业务线在公司里是主力还是边缘？',
+      '平台层级现在按"中厂"默认值算的，占成长维度 24%。',
+    );
   }
   const team = subOf(row, 'team');
   if (!team || team.status !== 'known' || atDefault(row, 'teamQuality')) {
-    push('team', 'growth', 'manager', 'p3', '团队近一年有人走吗？为什么走？带我的人是专职带还是兼着带？', '团队氛围现在按默认值算的，占成长维度 22%；这条只有面到人才能问出来。');
+    push(
+      'team',
+      'growth',
+      'manager',
+      'p3',
+      '团队近一年有人走吗？为什么走？带我的人是专职带还是兼着带？',
+      '团队氛围现在按默认值算的，占成长维度 22%；这条只有面到人才能问出来。',
+    );
   }
   push(
     'role',
@@ -180,11 +215,25 @@ export function buildQuestions(row, ctx = {}) {
   }
   const employer = fieldStatus(m, 'employerType');
   if (employer !== 'known') {
-    push('employer', 'stability', 'hr', 'p2', '单位是什么性质？央企 / 地方国企 / 事业单位 / 民企？上级单位是谁？', '单位性质占稳定性 26%，它决定"单位会不会突然不存在"。');
+    push(
+      'employer',
+      'stability',
+      'hr',
+      'p2',
+      '单位是什么性质？央企 / 地方国企 / 事业单位 / 民企？上级单位是谁？',
+      '单位性质占稳定性 26%，它决定"单位会不会突然不存在"。',
+    );
   }
   const hukou = ctx.hukouNote;
   if (hukou && hukou.level === 'hard') {
-    push('hukou', 'stability', 'hr', 'p2', '今年的落户名额还有吗？排队大概多久？集体户口还是落到人才中心？', hukou.text || '这座城市落户是硬的，编制和名额经常绑在一起。');
+    push(
+      'hukou',
+      'stability',
+      'hr',
+      'p2',
+      '今年的落户名额还有吗？排队大概多久？集体户口还是落到人才中心？',
+      hukou.text || '这座城市落户是硬的，编制和名额经常绑在一起。',
+    );
   }
 
   // —— 反事实指向的那一项，就是真正该谈的东西

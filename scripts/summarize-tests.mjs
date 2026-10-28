@@ -92,9 +92,6 @@ for (const file of files) {
   const nameOf = (r) => (r ? r.offer?.company || r.offer?.role || r.offer?.cityId || '未命名' : '—');
 
   const delta = fitted ? Object.fromEntries(DIM_KEYS.map((k) => [k, fitted[k] - self[k]])) : null;
-  const ranked = delta
-    ? DIM_KEYS.map((k) => ({ key: k, d: delta[k] })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))
-    : [];
 
   const noSalary = offers.filter((o) => o.baseMonthly === null || o.baseMonthly === undefined).length;
   const withEmployer = offers.filter((o) => o.employerType).length;
@@ -162,7 +159,7 @@ if (rows.length) {
         pad(r.calibrated ? '是' : '否', 6) +
         pad(r.topSelf.slice(0, 9), 20) +
         pad(r.topFit.slice(0, 9), 20) +
-        (r.calibrated ? (r.flip ? '是' : '') : '')
+        (r.calibrated ? (r.flip ? '是' : '') : ''),
     );
   }
 }
@@ -173,13 +170,16 @@ if (good.length) {
   for (const s of byAbs) {
     const md = s.medianDelta ?? 0;
     const bar = '█'.repeat(Math.min(20, Math.round(Math.abs(md) / 2)));
-    console.log(`  ${pad(s.name, 8)} ${md > 0 ? '+' : ''}${md}${' '.repeat(4)}${md > 0 ? bar : ''}${md < 0 ? bar : ''}  （低估 ${s.under} 人 / 高估 ${s.over} 人）`);
+    console.log(
+      `  ${pad(s.name, 8)} ${md > 0 ? '+' : ''}${md}${' '.repeat(4)}${md > 0 ? bar : ''}${md < 0 ? bar : ''}  （低估 ${s.under} 人 / 高估 ${s.over} 人）`,
+    );
   }
   console.log(`\n最常被低估：${mostUnder.name}（+${mostUnder.medianDelta} 个百分点）`);
   console.log(`最常被高估：${mostOver.name}（${mostOver.medianDelta} 个百分点）`);
   const accs = good.map((r) => r.accuracy).filter((v) => Number.isFinite(v));
   const cons = good.map((r) => r.consistency).filter((v) => Number.isFinite(v));
-  if (accs.length) console.log(`校准样本内自洽度中位数：${Math.round(median(accs) * 100)}%（4 参数 / 10 样本，必然偏高，别当准确率）`);
+  if (accs.length)
+    console.log(`校准样本内自洽度中位数：${Math.round(median(accs) * 100)}%（4 参数 / 10 样本，必然偏高，别当准确率）`);
   if (cons.length) console.log(`复测一致率中位数：${Math.round(median(cons) * 100)}%`);
 }
 
@@ -188,7 +188,8 @@ if (uncal) console.log(`\n没做完校准：${uncal} 人（他们只贡献了自
 const lazy = rows.filter((r) => r.offerCount < 2);
 if (lazy.length) console.log(`⚠ 少于两份 Offer：${lazy.map((r) => r.label).join('、')}（这份数据其实没法排名）`);
 const noEmployer = rows.filter((r) => r.withEmployer === 0);
-if (noEmployer.length) console.log(`ℹ 没填单位性质：${noEmployer.map((r) => r.label).join('、')}（稳定性分是按缺省 55 算的）`);
+if (noEmployer.length)
+  console.log(`ℹ 没填单位性质：${noEmployer.map((r) => r.label).join('、')}（稳定性分是按缺省 55 算的）`);
 
 if (bad.length) {
   console.log('\n读不了的：');
@@ -208,7 +209,7 @@ if (rows.length) {
     const acc = Number.isFinite(r.accuracy) ? `${Math.round(r.accuracy * 100)}%` : '—';
     const con = Number.isFinite(r.consistency) ? `${Math.round(r.consistency * 100)}%` : '—';
     md.push(
-      `| ${r.label} | ${r.offerCount} | ${r.calibrated ? '是' : '否'} | ${r.topSelf} | ${r.topFit} | ${r.calibrated && r.flip ? '**是**' : '否'} | ${acc} | ${con} |`
+      `| ${r.label} | ${r.offerCount} | ${r.calibrated ? '是' : '否'} | ${r.topSelf} | ${r.topFit} | ${r.calibrated && r.flip ? '**是**' : '否'} | ${acc} | ${con} |`,
     );
   }
   md.push('');
@@ -217,10 +218,14 @@ if (good.length) {
   md.push('## 汇总', '');
   md.push(`- 结论翻转：**${flips} / ${good.length}**（${flipRate}%）`);
   for (const s of byAbs) {
-    md.push(`- ${s.name}：实测 − 自评 中位数 **${s.medianDelta > 0 ? '+' : ''}${s.medianDelta}** 个百分点（低估 ${s.under} 人 / 高估 ${s.over} 人）`);
+    md.push(
+      `- ${s.name}：实测 − 自评 中位数 **${s.medianDelta > 0 ? '+' : ''}${s.medianDelta}** 个百分点（低估 ${s.under} 人 / 高估 ${s.over} 人）`,
+    );
   }
   md.push('');
-  md.push(`> 一句话结论：${mostUnder.name}最常被低估（${mostUnder.medianDelta > 0 ? '+' : ''}${mostUnder.medianDelta}），${mostOver.name}最常被高估（${mostOver.medianDelta}）；每 ${Math.max(1, Math.round(good.length / Math.max(1, flips)))} 个人里就有 1 个被自己的实测权重推翻了原本的选择。`);
+  md.push(
+    `> 一句话结论：${mostUnder.name}最常被低估（${mostUnder.medianDelta > 0 ? '+' : ''}${mostUnder.medianDelta}），${mostOver.name}最常被高估（${mostOver.medianDelta}）；每 ${Math.max(1, Math.round(good.length / Math.max(1, flips)))} 个人里就有 1 个被自己的实测权重推翻了原本的选择。`,
+  );
 }
 
 if (mdPath) {

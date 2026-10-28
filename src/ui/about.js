@@ -108,12 +108,26 @@ export function openAbout(startTab = 'sources') {
       h(
         'div',
         { class: 'modal-head' },
-        h('div', {}, h('div', { class: 'modal-t' }, '数据口径'), h('div', { class: 'modal-sub' }, '这些数字是怎么来的，以及它不能干什么')),
-        h('button', { class: 'modal-x', html: ICONS.close, attrs: { 'aria-label': '关闭' }, on: { click: () => closeModal(mask) } }),
+        h(
+          'div',
+          {},
+          h('div', { class: 'modal-t' }, '数据口径'),
+          h('div', { class: 'modal-sub' }, '这些数字是怎么来的，以及它不能干什么'),
+        ),
+        h('button', {
+          class: 'modal-x',
+          html: ICONS.close,
+          attrs: { 'aria-label': '关闭' },
+          on: { click: () => closeModal(mask) },
+        }),
       ),
       tabs,
       body,
-      h('div', { class: 'modal-foot' }, h('span', { class: 'muted' }, '口径有错、数字过时，都请在仓库里开 issue 骂我。')),
+      h(
+        'div',
+        { class: 'modal-foot' },
+        h('span', { class: 'muted' }, '口径有错、数字过时，都请在仓库里开 issue 骂我。'),
+      ),
     ),
   );
 

@@ -35,7 +35,10 @@ export async function draftQuestions(items, opts = {}) {
 
   const payload = items.map((it) => ({ id: it.id, to: TO_LABEL[it.to] || 'HR', question: it.question, why: it.why }));
   const messages = [
-    { role: 'system', content: `${SHARED}\n\n任务：把这些"该问的问题"改写成候选人可以直接照着问的口语版本。每组一个问题数组，id 必须原样保留，不要合并或删除条目。输出 JSON：{"intro":"一句开场","groups":[{"to":"HR","items":[{"id":"...","question":"..."}]}]}` },
+    {
+      role: 'system',
+      content: `${SHARED}\n\n任务：把这些"该问的问题"改写成候选人可以直接照着问的口语版本。每组一个问题数组，id 必须原样保留，不要合并或删除条目。输出 JSON：{"intro":"一句开场","groups":[{"to":"HR","items":[{"id":"...","question":"..."}]}]}`,
+    },
     {
       role: 'user',
       content: `问题清单（JSON）：\n${JSON.stringify(payload, null, 2)}\n\n只有 ${items.length} 条，全部保留。问题要短，能一口气问完；不要解释为什么问。`,

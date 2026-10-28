@@ -19,7 +19,10 @@ function normalize(vec) {
 }
 
 /** 把 0-1 的权重转成加起来正好 100 的整数百分比 */
-const MIN_PCT = 4; // 不让某维归零：10 次二选一撑不起"一点都不在乎"这么强的结论
+const MIN_PCT = 4;
+// 先验强度：16 轮二选一撑不起 5 个自由参数，偏差要往自评方向收一点，
+// 否则一步就跨 20 分。这个值是按蒙特卡洛挑的（见 scripts/audit-model.mjs 第 7 节）。
+// 不让某维归零：题库撑不起"一点都不在乎"这么强的结论
 
 function toPct(vec) {
   const raw = normalize(vec).map((v) => Math.round(v * 100));

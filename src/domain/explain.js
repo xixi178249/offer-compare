@@ -14,30 +14,51 @@ import { fmtMoney } from './metrics.js';
  * 全部是确定性模板 + 真实数值，没有"AI 编理由"的空间。
  */
 
-const pct = (x) => `${Math.round(x * 100)}%`;
 const signed = (n, digits = 1) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(digits)}`;
 
 /** 维度贡献分解：usedWeights 在公共维度上重新归一，保证 Σ贡献 ≈ 总分差 */
 export function contributions(A, B) {
   const common = DIM_KEYS.filter((k) => A.dims[k].score != null && B.dims[k].score != null);
   const wsum = common.reduce((s, k) => s + A.weightNorm[k], 0) || 1;
-  return common.map((k) => {
-    const w = A.weightNorm[k] / wsum;
-    const dScore = A.dims[k].score - B.dims[k].score;
-    return {
-      dim: k,
-      label: DIM_MAP[k].name,
-      weight: w,
-      scoreA: A.dims[k].score,
-      scoreB: B.dims[k].score,
-      delta: dScore,
-      contribution: w * dScore,
-      driver: pickDriver(A.dims[k].subs, B.dims[k].subs),
-    };
-  }).sort((a, b) => b.contribution - a.contribution);
+  return common
+    .map((k) => {
+      const w = A.weightNorm[k] / wsum;
+      const dScore = A.dims[k].score - B.dims[k].score;
+      return {
+        dim: k,
+        label: DIM_MAP[k].name,
+        weight: w,
+        scoreA: A.dims[k].score,
+        scoreB: B.dims[k].score,
+        delta: dScore,
+        contribution: w * dScore,
+        driver: pickDriver(A.dims[k].subs, B.dims[k].subs),
+      };
+    })
+    .sort((a, b) => b.contribution - a.contribution);
 }
 
 /** 在某一维度里，找出"分差最大且双方都有数"的子指标，用来解释为什么是这个维度 */
+/**
+ * 贡献之和与总分差的差额。
+ * 维度不全（一方缺月薪/缺某一维）时两边分母不同，Σ贡献 ≠ 分差——
+ * 这个残差要显式说出来，不能让它变成一个看不见的误差。
+ */
+export function contributionGap(A, B) {
+  const items = contributions(A, B);
+  const sum = items.reduce((s, c) => s + c.contribution, 0);
+  const total = A.score - B.score;
+  const commonDims = DIM_KEYS.filter((k) => A.dims[k].score != null && B.dims[k].score != null);
+  return {
+    items,
+    sum,
+    total,
+    residual: total - sum,
+    commonDims,
+    droppedDims: DIM_KEYS.filter((k) => !commonDims.includes(k)),
+  };
+}
+
 function pickDriver(subsA, subsB) {
   const mapB = Object.fromEntries(subsB.map((s) => [s.key, s]));
   const pairs = subsA
@@ -87,7 +108,9 @@ const VARS = [
   {
     key: 'rentMonthly',
     label: '月租',
-    apply: (o, v) => ({ ...o, rentMode: 'manual', rentMonthly: Math.round(v) }),
+    // 只改租金，不改租住方式：改了 rentMode 会让"居住面积"从 14㎡ 跳到 55㎡，
+    // 分数就会在阈值处跳一下，二分搜索会收敛到一个假的无差异点。
+    apply: (o, v) => ({ ...o, rentMonthly: Math.round(v) }),
     current: (o, r) => r.rent,
     range: (o, r) => [r.rent * 0.4, r.rent * 1.8],
     format: (v) => `${fmtMoney(v)}/月`,
@@ -207,9 +230,13 @@ export function buildReport(ranked, weights) {
   const nameA = offerTitle(A.offer, 0);
   const nameB = B ? offerTitle(B.offer, 1) : null;
 
-  const contribs = B ? contributions(A, B) : [];
+  const gapInfo = B ? contributionGap(A, B) : null;
+  const contribs = gapInfo ? gapInfo.items : [];
   const pros = contribs.filter((c) => c.contribution > 0.05).slice(0, 2);
-  const cons = contribs.filter((c) => c.contribution < -0.05).sort((a, b) => a.contribution - b.contribution).slice(0, 1);
+  const cons = contribs
+    .filter((c) => c.contribution < -0.05)
+    .sort((a, b) => a.contribution - b.contribution)
+    .slice(0, 1);
 
   const reasons = [
     ...pros.map((c) => ({ tone: 'pro', text: reasonText(c) })),
@@ -237,7 +264,19 @@ export function buildReport(ranked, weights) {
     }
   }
   if (isTie && rows.length > 1) {
-    warnings.push({ tone: 'warn', text: `前两名分差只有 ${margin.toFixed(1)} 分（< 2.5 分），属于平局：不要看排名，去看下面的取舍项。` });
+    warnings.push({
+      tone: 'warn',
+      text: `前两名分差只有 ${margin.toFixed(1)} 分（< 2.5 分），属于平局：不要看排名，去看下面的取舍项。`,
+    });
+  }
+
+  // 维度不齐时的残差：不说清楚，读者会以为"贡献加起来正好等于分差"
+  if (gapInfo && Math.abs(gapInfo.residual) > 0.3) {
+    const dropped = gapInfo.droppedDims.map((k) => DIM_MAP[k].name).join('、');
+    warnings.push({
+      tone: 'warn',
+      text: `这次对比只覆盖 ${gapInfo.commonDims.length}/${DIM_KEYS.length} 个维度（${dropped}不可比），有 ${Math.abs(gapInfo.residual).toFixed(1)} 分差额来自维度不齐，不是谁更好。`,
+    });
   }
 
   // 缺月薪的 Offer 不参与排名（模型不给假精确的分数），但必须在报告里点名
@@ -266,7 +305,9 @@ export function buildReport(ranked, weights) {
     B && pros.length
       ? `优势在${pros.map((p) => p.label).join('和')}，${cons.length ? `代价是${cons.map((c) => c.label).join('')}` : '没有明显短板'}。`
       : '',
-  ].filter(Boolean).join('');
+  ]
+    .filter(Boolean)
+    .join('');
 
   return {
     rows,
@@ -279,6 +320,7 @@ export function buildReport(ranked, weights) {
     reasons,
     warnings,
     nonQuant,
+    gapInfo,
     counterfactual: B ? findCounterfactual(A, B, weights) : null,
   };
 }
