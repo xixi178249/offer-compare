@@ -13,6 +13,15 @@ export const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__
 
 export const RELEASES = [
   {
+    version: '1.10.0',
+    title: '把实测变成一条命令',
+    points: [
+      '新增 scripts/summarize-tests.mjs：把被试点"导出数据"拿回来的 JSON 汇成一张表',
+      '它算的是：自评权重 vs 实测权重的偏移、结论翻转率、哪一维最常被低估',
+      '新增 docs/实测脚本.md：找谁、私信怎么写、10 分钟流程、5 题问卷、简历模板',
+    ],
+  },
+  {
     version: '1.9.0',
     title: '上线前的几件小事',
     points: [
