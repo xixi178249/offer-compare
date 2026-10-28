@@ -23,12 +23,13 @@
 
 ```bash
 npm install
-npm run dev      # http://localhost:5273
-npm run test     # 七层自测，约 1.66 万条断言（领域 29 + 校准 23 + 抽取 64 + 教练卡 34 + 导入导出 29 + 修复 30 + 形状 16362）
+npm run dev      # http://localhost:5273（启动前自动生成「更新记录」）
+npm run test     # 八段自测，约 1.66 万条断言（发版检查 4 + 领域 29 + 校准 23 + 抽取 64 + 教练卡 34 + 导入导出 29 + 修复 30 + 形状 16362）
 npm run smoke    # 开一个 headless 浏览器把四步走一遍（需要 dev 服务在跑）
 npm run lint     # ESLint 9（flat config）
 npm run format   # Prettier
 npm run build    # 产物在 dist/，可直接静态托管
+npm run release -- 1.13.0 "标题"   # 开一版：改版本号 + 在 CHANGELOG 顶部插好空小节
 ```
 零运行时依赖，唯一的开发依赖是 Vite。所有计算在浏览器本地完成，不上传任何数据。
 
@@ -240,6 +241,19 @@ npm run tests:report -- ./实测数据 --md ./docs/实测记录.md
 
 还留着没做的，都写进 [docs/上线清单.md](docs/上线清单.md)：真机（iPhone / Android）没摸过、埋点只留了开关、公司层面的经营数据不能抓。
 
+## 这一版改了什么（1.12.0）
+
+只做一件事：**把"发版时要改网站内容"这件事从人记变成机器管。**
+
+| 之前 | 现在 |
+| --- | --- |
+| 每次都手写两份更新记录（`CHANGELOG.md` + `src/data/changelog.js`） | 只写 `CHANGELOG.md`，页面内容由 `npm run gen:changelog` 生成 |
+| 忘了改 README 的版本行（1.10.0 真漏过） | `check-release` 比对 README 与 `package.json`，不一致就测试红 |
+| 版本号要记得升 | `npm run release -- 1.13.0 "标题"` 一条命令改好并插好空小节 |
+| 生成物与手写内容并存，改了不知道 | 生成文件带"不要手改"抬头，且内容与 CHANGELOG 逐字节比对 |
+
+想验一下守卫真的会响：随便把 `package.json` 的 version 改成 `9.9.9`，跑 `npm test`，第一段就会报「README 写的当前版本是 1.12.0，package.json 是 9.9.9」。
+
 ## 已知简化
 
 无社保缴费基数上限；年终奖并入综合所得计税（实际可选择单独计税）；城市数据为估算值；
@@ -255,10 +269,11 @@ npm run tests:report -- ./实测数据 --md ./docs/实测记录.md
 
 ## 版本与变更
 
-当前版本 **1.11.0**。完整的变更记录见 [CHANGELOG.md](CHANGELOG.md)：从 1.0.0 的三步 Demo，
+当前版本 **1.12.0**。完整的变更记录见 [CHANGELOG.md](CHANGELOG.md)：从 1.0.0 的三步 Demo，
 到 1.1.0 权重校准、1.2.0 等价月薪，1.3.0 交互打磨、1.4.0 深度测评与 P0 修复、1.5.0 遗留清理、
 1.6.0 从聊天记录导入、1.7.0 把更新记录搬进页面、1.8.0 稳定性维度与三张教练卡，
-1.9.0 的"上线前的几件小事"、1.10.0 的"把实测变成一条命令"，再到 1.11.0 的"把不诚实的细节修掉"。
+1.9.0 的"上线前的几件小事"、1.10.0 的"把实测变成一条命令"、1.11.0 的"把不诚实的细节修掉"，
+再到 1.12.0 的"更新记录只有一个源"。
 
 git 历史是按模块整理的（骨架 → 数据 → 领域层 → UI → 校准与折算 → 测试探针 → 文档 → 导入 → 更新记录），
 不是逐日提交——这个项目是先写完再补的版本管理，如实记在这里。
@@ -267,13 +282,26 @@ git 历史是按模块整理的（骨架 → 数据 → 领域层 → UI → 校
 
 改功能不等于发版。这个项目有一条自己定的规则：**每次更新，网站内容必须跟着变**，否则用户（包括三个月后回来的你自己）没法知道"这版和上版有什么区别"。
 
-所以每次发布走三步：
+**而且"页面内容"只有一处要手写。** 1.7.0 刚做这件事时是两份手写的（`CHANGELOG.md` 一份、`src/data/changelog.js` 一份），1.10.0 那次就漏掉了 README 的版本行——两份手写的东西迟早会不同步。所以 1.12.0 把它改成了生成式：
 
-1. **升 `package.json` 的 `version`** —— 页面上的版本号由 `vite.config.js` 的 `define.__APP_VERSION__` 注入，不靠手抄；
-2. **在 `src/data/changelog.js` 的 `RELEASES` 里加一条** —— 只写"用户在界面上能感觉到的那部分"，技术细节留给 `CHANGELOG.md`；
-3. **`CHANGELOG.md` 补一节** —— 面向开发者，写清改了什么、为什么改。
+```
+npm run release -- 1.13.0 "这一版的标题"   # 改 version + 在 CHANGELOG 顶部插好空小节
+# ↑ 然后在 CHANGELOG.md 里把 <!-- site --> 段填成 2–4 句人话
+npm test                                  # 第一段 check-release：不同步就直接红
+```
 
-三步做完，页面会自动出现三处变化：页脚版本号变了、老用户旁边多一个「新」标记、下次打开会看到一行
+三条自动守卫（`scripts/check-release.mjs`，跑在 `npm test` 最前面）：
+
+| 检查 | 抓什么 |
+| --- | --- |
+| `package.json` version = CHANGELOG 最新一条 | 只改了代码没开新版本，或开了小节忘了改版本号 |
+| `src/data/releases.generated.js` 是最新生成物 | 改了 CHANGELOG 忘了 `npm run gen:changelog` |
+| README 写的当前版本 = `package.json` | 1.10.0 真漏过的那一处 |
+| `src/data/changelog.js` 里没有手写版本字面量 | 有人又把内容加回代码里 |
+
+`npm run dev` / `npm run build` 之前会自动生成一次（`predev` / `prebuild`），本地开发不会看到"改了 CHANGELOG、页面没变"；`pretest` 故意不生成，这样漂移才会被测试抓到。
+
+发布之后页面会自动出现三处变化：页脚版本号变了、老用户旁边多一个「新」标记、下次打开会看到一行
 「已更新到 vX.Y.Z · 这次改了什么」的提示。点「更新记录」能看到全部版本，当前版本高亮。
 第一次来的访客不挂标记也不弹提示——他没有什么"错过"的更新，一进门就被提示反而像营销弹窗。
 

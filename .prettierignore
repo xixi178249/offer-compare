@@ -4,3 +4,5 @@ shots
 public
 package-lock.json
 *.md
+# 生成物：由 scripts/gen-changelog.mjs 从 CHANGELOG.md 生成，不参与格式化
+src/data/releases.generated.js
