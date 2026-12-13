@@ -169,11 +169,12 @@ export function resolveOffer(offer) {
     rent = clampField('rentMonthly', manualRent);
     status.rentMonthly = 'known';
   } else if (offer.rentMode === 'whole') {
-    rent = city.rentWhole;
-    status.rentMonthly = 'default';
+    // 「其他城市」没有底表数字：这时只能等用户自己填，不拿别的城市顶替
+    rent = city.rentWhole ?? null;
+    status.rentMonthly = rent == null ? 'missing' : 'default';
   } else if (offer.rentMode === 'share') {
-    rent = city.rentShare;
-    status.rentMonthly = 'default';
+    rent = city.rentShare ?? null;
+    status.rentMonthly = rent == null ? 'missing' : 'default';
   } else {
     rent = null;
     status.rentMonthly = 'missing';
@@ -224,7 +225,7 @@ export function resolveOffer(offer) {
   } else {
     if (offer.rentMode === 'whole') areaM2 = 55;
     else if (offer.rentMode === 'share') areaM2 = 14;
-    else if (rent != null) areaM2 = rent >= city.rentWhole * 0.7 ? 55 : 14;
+    else if (rent != null && city.rentWhole != null) areaM2 = rent >= city.rentWhole * 0.7 ? 55 : 14;
     else areaM2 = null;
     status.areaM2 = areaM2 != null ? 'default' : 'missing';
   }

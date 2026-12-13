@@ -101,7 +101,7 @@ function buildCard(offer, index) {
 
   const rentInput = numInput({
     value: offer.rentMonthly,
-    placeholder: String(offer.rentMode === 'whole' ? city.rentWhole : city.rentShare),
+    placeholder: String((offer.rentMode === 'whole' ? city.rentWhole : city.rentShare) ?? ''),
     step: '100',
     prefix: '¥',
     onInput: (v) => set({ rentMonthly: v }),
@@ -121,7 +121,7 @@ function buildCard(offer, index) {
     b.addEventListener('click', () => {
       for (const [m, btn] of Object.entries(segBtns)) btn.classList.toggle('on', m === mode);
       const c = CITY_MAP[offer.cityId] || CITIES[0];
-      rentInput.querySelector('input').placeholder = String(mode === 'whole' ? c.rentWhole : c.rentShare);
+      rentInput.querySelector('input').placeholder = String((mode === 'whole' ? c.rentWhole : c.rentShare) ?? '');
       set({ rentMode: mode });
     });
     segBtns[mode] = b;
@@ -176,12 +176,13 @@ function buildCard(offer, index) {
           onChange: (v) => {
             const c = CITY_MAP[v] || CITIES[0];
             rentInput.querySelector('input').placeholder = String(
-              offer.rentMode === 'whole' ? c.rentWhole : c.rentShare,
+              (offer.rentMode === 'whole' ? c.rentWhole : c.rentShare) ?? '',
             );
-            livingInput.querySelector('input').placeholder = String(c.living);
+            livingInput.querySelector('input').placeholder = String(c.living ?? '');
             set({ cityId: v });
           },
         }),
+        offer.cityId === 'other' ? h('i', { class: 'city-hint', text: '房租与生活费自己填' }) : null,
       ),
       h('input', {
         class: 'oc-company',
@@ -287,7 +288,7 @@ function buildCard(offer, index) {
 
   const livingInput = numInput({
     value: offer.livingMonthly,
-    placeholder: String(city.living),
+    placeholder: String(city.living ?? ''),
     step: '100',
     prefix: '¥',
     onInput: (v) => set({ livingMonthly: v }),

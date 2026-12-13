@@ -371,12 +371,15 @@ export function computeMetrics(offer) {
     dim: 'living',
     label: '城市宜居度',
     weight: 0.2,
-    value: city.amenity,
+    value: city.amenity ?? null,
     unit: '分',
-    display: `${city.amenity} 分`,
-    score: curve(city.amenity, CURVES.amenity),
-    status: 'known',
-    note: `${city.name}：医疗、气候、便利度、文娱的合成值（城市级数据）`,
+    display: city.amenity == null ? '—' : `${city.amenity} 分`,
+    score: city.amenity == null ? null : curve(city.amenity, CURVES.amenity),
+    status: city.amenity == null ? 'missing' : 'known',
+    note:
+      city.amenity == null
+        ? `${city.name}：底表里没有这个城市，宜居度不给分（缺失不猜）`
+        : `${city.name}：医疗、气候、便利度、文娱的合成值（城市级数据）`,
   });
 
   subs.push({
@@ -427,8 +430,8 @@ export function computeMetrics(offer) {
     value: city.industry?.[r.industry] ?? null,
     unit: '分',
     display: city.industry?.[r.industry] == null ? '—' : `${city.industry[r.industry]} 分`,
-    score: city.industry?.[r.industry] ?? null,
-    status: 'known',
+    score: city.industry?.[r.industry] == null ? null : city.industry[r.industry],
+    status: city.industry?.[r.industry] == null ? 'missing' : 'known',
     note: `${city.name} 的该行业岗位密度，影响跳槽选择面`,
   });
 

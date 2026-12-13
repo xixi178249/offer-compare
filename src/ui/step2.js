@@ -188,6 +188,10 @@ export function renderStep2(root) {
         h('span', { class: 'card-sub', text: '0 = 完全不在乎，100 = 极其重要' }),
       ),
       h('div', { class: 'w-list' }, rows),
+      h('p', {
+        class: 'w-note',
+        text: '这五个加权滑块是你的。维度内部那 18 个子指标的相对权重是作者定的（加班占时间 28%、年假 22%、岗位匹配占成长 32%、房租收入比占居住 35%……），不随你改——这是整套模型里最主观的一处，所以写在这里，而不是藏在代码里。',
+      }),
     ),
     h('div', { class: 'card pv-card' }, preview),
     foot,

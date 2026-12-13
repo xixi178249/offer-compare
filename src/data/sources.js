@@ -9,12 +9,21 @@ import { CITIES } from './cities.js';
 
 export const DATA_ASOF = '2026-10';
 
+/** 底表快照距今多久——写死在文案里会随时间变成假话，这里按当月算。 */
+export function snapshotAge(now = new Date()) {
+  const [y, m] = DATA_ASOF.split('-').map(Number);
+  const months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
+  if (months <= 0) return '本月';
+  if (months === 1) return '1 个月前';
+  return `${months} 个月前`;
+}
+
 export const DATA_SOURCES = [
   {
-    title: `城市租金与生活成本（${CITIES.length} 城）`,
+    title: `城市租金与生活成本（${CITIES.filter((c) => !c.generic).length} 城 + 自定义）`,
     kind: 'estimate',
     asOf: DATA_ASOF,
-    detail: `口径：${CITIES[0].basis}，整理于 ${CITIES[0].asOf}，共 ${CITIES.length} 城；生活成本按同城消费量级估。同城不同区可以差 50%，请按你自己的房源改。`,
+    detail: `口径：${CITIES[0].basis}，快照 ${CITIES[0].asOf}（距今 ${snapshotAge()}），共 ${CITIES.filter((c) => !c.generic).length} 城，另加一个「其他城市（自己填）」；生活成本按同城消费量级估。同城不同区可以差 50%，请按你自己的房源改。`,
   },
   {
     title: '五险一金与个税',
@@ -50,5 +59,7 @@ export const DATA_LIMITS = [
   '稳定性只由两件可核对的事实（单位性质、用工性质）加两条约定（收入固定占比、落户）推出来；不含公司经营、财报、裁员新闻。',
   '五个维度的权重来自你的自评或二选一题库。题库只能分辨"明显的偏好"：大偏差（≥20 分）方向可信，档内差别（15 分和 20 分）测不出来；分数差在 1–2 分以内请当成打平。',
   '大模型只在输入层可选地出现（把聊天记录抽成字段、把结论换个说法），不参与任何打分与排序；不填密钥也能用全部功能。',
+  '维度权重来自你的自评或二选一题库；但维度内部 18 个子指标的相对权重（加班 28%、年假 22%、岗位匹配 32%……）是作者设定的，没有统计依据，也不随用户变化。',
+  '「复制分享链接」会把这几份 Offer 的原始数字编码进 URL（方便对方重算同一份结果），转发到群里等于公开这些薪资；不确定就截图报告页，别发链接。',
   '数据默认只存在你这台机器的 localStorage 里，不上传、没有账号、没有后台。',
 ];

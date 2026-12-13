@@ -8,6 +8,8 @@ import { renderRadar, SERIES_COLORS } from './radar.js';
 import { renderBalance } from './balance.js';
 import { calibrationCard, moneyCard } from './insight.js';
 import { askCard, talkCard } from './coach.js';
+import { audienceBrief } from '../domain/talk.js';
+import { sensitivityCard } from './sensitivity.js';
 import { exportToText, downloadText, stamp, shareLink } from '../services/share.js';
 import { track, EVENTS } from '../services/analytics.js';
 import { APP_VERSION } from '../data/changelog.js';
@@ -491,6 +493,23 @@ export function renderReport(root) {
     },
   });
 
+  const copyShotBtn = h(
+    'button',
+    {
+      class: 'btn ghost',
+      attrs: { type: 'button', title: '把「给父母」那段话复制出来，再用「打印 / 存 PDF」整页存图' },
+      on: {
+        click: async () => {
+          const brief = audienceBrief(report, 'parents');
+          const lines = [brief.headline, ...brief.points.map((x) => '· ' + x.text), brief.caveat];
+          const okay = await copyText(lines.filter(Boolean).join('\n'));
+          toast(okay ? '「给父母」那段话已复制，截图用「打印 / 存 PDF」' : '复制失败，请手动选择文本');
+        },
+      },
+    },
+    h('span', { class: 'btn-ic', html: ICONS.copy }),
+    h('span', { text: '分享给父母（截图）' }),
+  );
   const actions = h(
     'div',
     { class: 'rep-actions' },
@@ -546,6 +565,7 @@ export function renderReport(root) {
       h('span', { text: '复制摘要' }),
     ),
     shareBtn,
+    copyShotBtn,
     store.state.readOnly
       ? null
       : h(
@@ -568,8 +588,14 @@ export function renderReport(root) {
     ),
   );
 
+  const shareNote = h('p', {
+    class: 'share-note',
+    text: '分享链接里编码了这几份 Offer 的原始数字（含薪资），对方打开会重算出同样的结果。要发到群里，先想想这些数字能不能给别人看。',
+  });
+
   const askNode = askCard(state, report);
   const talkNode = talkCard(state, report);
+  const sensNode = sensitivityCard(state, report);
 
   root.append(
     ...[
@@ -581,10 +607,12 @@ export function renderReport(root) {
       balanceNode,
       grid2,
       moneyNode,
+      sensNode,
       table,
       askNode,
       talkNode,
       actions,
+      shareNote,
     ].filter(Boolean),
   );
 }

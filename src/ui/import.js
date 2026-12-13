@@ -5,6 +5,7 @@
 import { h, ICONS, toast } from './dom.js';
 import { store } from './store.js';
 import { SAMPLE_TEXT, normalizeExtraction } from '../domain/extract.js';
+import { ruleExtract, RULE_NOTE } from '../domain/rule-extract.js';
 import { PROVIDERS, clearConfig, extractFields, loadConfig, resolveEndpoint, saveConfig } from '../services/llm.js';
 
 const STATUS_TEXT = {
@@ -32,7 +33,7 @@ export function openImport() {
   const title = h('h2', { class: 'modal-t', text: '从聊天记录导入' });
   const sub = h('p', {
     class: 'modal-sub',
-    text: '粘贴 HR 的聊天记录、邮件或口头转述，模型负责抽字段，你负责确认。抽不到就留空——这个系统不会替你猜月薪。',
+    text: '粘贴 HR 的聊天记录、邮件或口头转述。先用规则抽（不联网、不用密钥），抽不动的再让模型读；抽不到就留空——这个系统不会替你猜月薪。',
   });
 
   /* --- 输入 --- */
@@ -125,6 +126,28 @@ export function openImport() {
     };
   }
 
+  const ruleBtn = h(
+    'button',
+    { class: 'btn ghost', attrs: { type: 'button' }, title: RULE_NOTE },
+    h('span', { class: 'btn-ic', html: ICONS.search || ICONS.spark }),
+    h('span', { text: '不用密钥·按规则抽' }),
+  );
+  ruleBtn.addEventListener('click', () => {
+    const text = area.value.trim();
+    if (text.length < 4) {
+      status.className = 'modal-status is-error';
+      status.textContent = '先粘贴一段聊天记录，或者点上面的「用示例文本试试」。';
+      return;
+    }
+    const { result, found } = ruleExtract(text);
+    last = result;
+    renderResult(result, { model: '规则抽取（不发请求）', ms: 0 });
+    status.className = 'modal-status';
+    status.textContent = found
+      ? `规则抽到 ${found} 个字段——对着原文核一遍再填，抽不到的可以手填。`
+      : '规则一个字段都没认出来，试试下面的模型解析，或者直接手填。';
+  });
+
   function setBusy(busy) {
     runBtn.disabled = busy;
     runBtn.querySelector('span:last-child').textContent = busy ? '解析中…' : '解析并填入';
@@ -132,6 +155,7 @@ export function openImport() {
   }
 
   function renderResult(res, meta) {
+    const byRule = /规则/.test(meta?.model || '');
     const counts = res.fields.reduce((acc, f) => ({ ...acc, [f.status]: (acc[f.status] || 0) + 1 }), {});
     const head = h(
       'div',
@@ -161,7 +185,11 @@ export function openImport() {
             ? h('span', {
                 class: 'ext-tag info',
                 text: '推断',
-                attrs: { title: '这一项是模型根据原文信号推断的，不是原文里的数字；填进去之后表单里会标出来。' },
+                attrs: {
+                  title: byRule
+                    ? '这一项是规则按关键词猜的，原文里没有明确数字；填进去之后表单里会标出来。'
+                    : '这一项是模型根据原文信号推断的，不是原文里的数字；填进去之后表单里会标出来。',
+                },
               })
             : null,
           f.evidence ? h('span', { class: 'ext-ev', text: f.evidence, attrs: { title: f.evidence } }) : null,
@@ -207,7 +235,9 @@ export function openImport() {
         h('span', {
           class: 'ext-note',
           text: res.subjective
-            ? `标了「推断」的 ${res.subjective} 项（岗位匹配 / 团队氛围 / 单位性质 / 用工性质）是模型读出来的判断，不是原文数字，请重点核这几项。`
+            ? `标了「推断」的 ${res.subjective} 项（岗位匹配 / 团队氛围 / 单位性质 / 用工性质）是${
+                byRule ? '规则按关键词猜的' : '模型读出来的判断'
+              }，不是原文数字，请重点核这几项。`
             : '低置信度的值会用黄标提醒，请对着原文核一遍再往下走。',
         }),
         applyBtn,
@@ -264,7 +294,7 @@ export function openImport() {
     h('div', { class: 'modal-tools' }, sampleBtn),
     area,
     cfgBox,
-    h('div', { class: 'modal-actions' }, runBtn, status),
+    h('div', { class: 'modal-actions' }, ruleBtn, runBtn, status),
     resultBox,
     h(
       'p',
