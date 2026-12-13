@@ -26,6 +26,7 @@ npm install
 npm run dev      # http://localhost:5273（启动前自动生成「更新记录」）
 npm run test     # 八段自测，约 1.66 万条断言（发版检查 4 + 领域 29 + 校准 23 + 抽取 64 + 教练卡 34 + 导入导出 29 + 修复 30 + 形状 16362）
 npm run smoke    # 开一个 headless 浏览器把四步走一遍（需要 dev 服务在跑）
+npm run demo:html # 打成一个单文件 HTML（offer-compare-demo.html），双击就能看
 npm run lint     # ESLint 9（flat config）
 npm run format   # Prettier
 npm run build    # 产物在 dist/，可直接静态托管
