@@ -7,6 +7,32 @@
 
 ---
 
+## [1.14.0] - 先出结果，再谈精确（第一屏）
+
+<!-- site -->
+- 第一屏只问三样：城市、公司、月薪，填两份就能直接看粗版结果
+- 结果页新增「还差这几项」：逐项列出哪些是估算、哪些是缺的，点一下回表单补
+- 补齐后再回结果页，不用重填别的
+- 下面的大表单保留，想一次填细的人照旧
+<!-- /site -->
+
+### 新增
+- src/domain/quick.js：quickReady（至少两份有月薪才可比）、gapPlan（按子指标权重列出估算/缺失项）、gapHeadline
+- src/ui/quick.js：第一屏的三格入口 quickCard + 结果页的 gapCard
+- src/styles-quick.css：这两块的样式（含 760px 断点）
+- scripts/test-quick.mjs（20 条）
+
+### 变更
+- src/ui/step1.js：head 之后插入 quickCard；已有细项不会被覆盖（patchOffer 只改填了的字段）
+- src/ui/report.js：head 之后插入 gapCard
+- package.json：版本 1.14.0，test 串联 test-quick
+
+### 说明
+- 「还差什么」只按子指标权重排序，不承诺"补上能加几分"——分数只由 scoring.js 算
+- 粗版结论仍受硬规则约束：缺月薪的 Offer 不参与排名
+
+---
+
 ## [1.13.0] - 先出结果，再谈精确
 
 <!-- site -->

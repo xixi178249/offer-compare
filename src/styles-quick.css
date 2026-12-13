@@ -1,0 +1,185 @@
+/* 1.14.0：第一屏的三格入口 + 结果页的"还差什么" */
+
+.quick-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fbfcff 0%, #ffffff 70%);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 22px 16px;
+  margin-bottom: 16px;
+}
+
+.quick-head h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.quick-lede {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.quick-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-row {
+  display: grid;
+  grid-template-columns: 22px minmax(96px, 128px) minmax(120px, 1fr) minmax(120px, 168px);
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.quick-row .inp {
+  width: 100%;
+  min-width: 0;
+}
+
+.quick-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.quick-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.6;
+  flex: 1 1 260px;
+}
+
+/* ---------------- 结果页：还差什么 ---------------- */
+
+.gap-card {
+  margin-bottom: 16px;
+}
+
+.gap-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.gap-lede {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.gap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gap-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gap-name {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-1);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gap-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gap-tag {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.gap-tag.is-default {
+  background: var(--warn-soft);
+  color: #8a5a12;
+  border-color: #f3e3c4;
+}
+
+.gap-tag.is-missing {
+  background: var(--danger-soft);
+  color: #a5343a;
+  border-color: #f3c2c4;
+}
+
+.gap-more {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.gap-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.gap-note {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 760px) {
+  .quick-card {
+    padding: 16px 14px 12px;
+  }
+
+  .quick-row {
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-auto-rows: auto;
+    row-gap: 6px;
+  }
+
+  .quick-row .quick-city,
+  .quick-row .inp {
+    grid-column: 2;
+  }
+
+  .quick-go {
+    width: 100%;
+  }
+
+  .gap-name {
+    max-width: 100%;
+  }
+}

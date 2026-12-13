@@ -24,13 +24,13 @@
 ```bash
 npm install
 npm run dev      # http://localhost:5273（启动前自动生成「更新记录」）
-npm run test     # 八段自测，约 1.66 万条断言（发版检查 4 + 领域 29 + 校准 23 + 抽取 64 + 教练卡 34 + 导入导出 29 + 修复 30 + 形状 16362）
+npm run test     # 十一段自测，约 1.66 万条断言（发版检查 4 + 先出结果 20 + 领域 29 + 规则 36 + 敏感性 21 + 校准 23 + 抽取 64 + 教练卡 34 + 导入导出 29 + 修复 30 + 形状 16356）
 npm run smoke    # 开一个 headless 浏览器把四步走一遍（需要 dev 服务在跑）
 npm run demo:html # 打成一个单文件 HTML（offer-compare-demo.html），双击就能看
 npm run lint     # ESLint 9（flat config）
 npm run format   # Prettier
 npm run build    # 产物在 dist/，可直接静态托管
-npm run release -- 1.13.0 "标题"   # 开一版：改版本号 + 在 CHANGELOG 顶部插好空小节
+npm run release -- 1.14.0 "标题"   # 开一版：改版本号 + 在 CHANGELOG 顶部插好空小节
 ```
 零运行时依赖，唯一的开发依赖是 Vite。所有计算在浏览器本地完成，不上传任何数据。
 
@@ -160,10 +160,10 @@ $env:DEEPSEEK_API_KEY="sk-..."; node scripts/eval-extract.mjs
 
 ```
 src/
-  data/cities.js        10 个城市的租金、生活成本、公积金比例、落户难度、行业景气
+  data/cities.js        18 个城市 + 「其他城市」：租金、生活成本、公积金比例、落户难度、行业景气（缺的记 null）
   data/presets.js       五个维度、五个人格权重、四份示例 Offer（含央企、事业单位）、缺数据示例
   data/employers.js     8 类单位性质、5 类用工性质、100 家央企名录快照（带出处）、公司名 → 类别匹配
-  data/profiles.js      10 轮校准用的"画像对"（含 2 轮左右互换的复测）
+  data/profiles.js      16 轮校准用的"画像对"（含 3 轮同对比换幅度、2 轮左右互换的复测）
   domain/offers.js      Offer 数据结构 + 解析 + 三层 Fallback + 完整度
   domain/metrics.js     税后估算、时间账本、18 个子指标与锚点曲线
   domain/stability.js   稳定性 4 个子指标（不引用公司传闻，只用可核对的两件事 + 收入结构 + 落户）
@@ -173,10 +173,15 @@ src/
   domain/explain.js     归因、反事实（二分搜索打平点）、报告组装
   domain/calibrate.js   10 次二选一 → logistic + 先验 → 反推权重；复测一致性
   domain/equivalence.js 分差 → 月薪（差分估汇率）
+  domain/rule-extract.js 纯正则抽取：不联网、不要密钥，只抽数字类字段，主观分不猜
+  domain/sensitivity.js 把主观自评拉平重算，判断结论是否被自评推动
+  domain/quick.js       第一屏的三格入口（至少两份有月薪）与结果页的"还差什么"清单
   domain/extract.js     LLM 输出的归一整备：金额/月数/城市/评分/枚举归一、越界钳制、置信度与证据、来源标记
   services/llm.js       唯一联网处：通用的 chat() + LLM_FEATURES 注册表、超时、错误翻译、配置存取
   services/narrate.js   让模型只"润色话术"：无密钥或失败就退回模板，结论与数字都由代码给定
   ui/                   四步页面 + 雷达图 + 决策天平 + 浮层（全部手写 SVG，无图表库）
+  ui/quick.js           第一屏三格入口 quickCard + 结果页 gapCard
+  ui/sensitivity.js     「你的感受，改变了结论吗」卡片
   ui/import.js          「从聊天记录导入」弹层：配置、解析、逐字段确认
   ui/coach.js           三张教练卡：问题清单 / 换个人讲 / 谈薪邮件
   ui/about.js           「数据从哪来 / 我做不到的 / 隐私」弹层
@@ -185,10 +190,14 @@ src/
   services/share.js     导出的结构与导入的清洗（纯函数，可在 node 里往返测）
   services/analytics.js 访问统计开关（默认关；只发事件名，不发内容）
   styles-more.css       1.9.0 新增的首屏、页脚链接、数据口径弹层样式
+  styles-quick.css      1.14.0 的三格入口与「还差什么」样式
+scripts/test-quick.mjs     20 项「先出结果」自测（就绪判定、缺口清单、排序、去重）
 scripts/test-domain.mjs    29 项领域自测（纯 node 跑，不需要浏览器）
 scripts/test-calibrate.mjs 23 项校准/折算自测
 scripts/test-extract.mjs   64 项抽取自测（归一、容错、钳制、提示词、主观打分与枚举；不发请求）
 scripts/test-coach.mjs     34 项教练卡自测（问题清单、三种受众、谈薪目标）
+scripts/test-rule.mjs      36 项规则抽取自测（金额/月数/城市/作息/单位性质，不发请求）
+scripts/test-sens.mjs      21 项敏感性自测（单项拉平不够、合力更早翻盘）
 scripts/test-share.mjs     29 项导入导出自测（往返一致、拒绝坏数据、缺值不变 NaN）
 scripts/summarize-tests.mjs  实测回收：把导出的 JSON 汇成自评 vs 实测对比表
   docs/实测脚本.md        主持人手册：找谁、私信模板、10 分钟流程、问卷、简历模板
@@ -197,6 +206,9 @@ scripts/audit-model.mjs    量化探针：曲线、兑换率、计税、Fallback
 scripts/audit-ranking.mjs  量化探针：名次诊断、翻盘幅度、人格稳健性、置信度
 scripts/audit-p0.mjs       P0 修复前后的对照数据
 scripts/shot.mjs           整页截图（走 CDP，不用装 playwright）
+scripts/smoke.mjs          真浏览器冒烟：四步结构、弹层、只读分享、版本号、三格入口、缺口卡、控制台 0 异常（30 条）
+scripts/lib/cdp.mjs        CDP 小封装（launch / evalJs / shot / 错误收集）
+scripts/demo-html.mjs      把 dist 打成单文件网页（npm run demo:html）
 ```
 
 ## 找人实测
@@ -234,35 +246,13 @@ npm run tests:report -- ./实测数据 --md ./docs/实测记录.md
 
 完整清单见 [docs/上线清单.md](docs/上线清单.md)（验收、真机、隐私、回收数据的口径都在里面）。
 
-## 这一版修了什么（1.11.0）
-
-上一版被逐条审了一遍（见 [docs/深度测评.md](docs/深度测评.md)），这一版把能修的修掉了：
+## 这一版改了什么（1.14.0）
 
 | 问题 | 修法 | 怎么证明 |
-| --- | --- | --- |
-| 置信度借用全站 top1−top2，第三名也 74 分 | 改成"离最近名次多远" | `scripts/test-fixes.mjs` 第 1 节 |
-| 归因四项之和 ≠ 总分差，还不说 | 新增残差项，超 0.3 分就写出来 | 同上第 2 节 |
-| 反事实让居住面积在 14 / 55 ㎡ 之间跳 | 面积变成可填字段，反事实不再改租住方式 | 同上第 3 节 |
-| 「复制分享链接」点了必报错（copyText 未定义） | 提到 dom.js，返回是否真成功 | `npm run smoke` 里点一下 |
-| `?test=1` 仍能载入示例，污染被测人的表 | 按钮不渲染 + loadDemo 挡一层 | smoke + 手工 |
-| 单位性质靠关键词猜，猜了不告诉你 | 显示命中依据，没命中让你自己选 | shots/step1.png |
-| 10 题拟合 5 个参数 | 题库 16 轮；文案改成"看方向" | `node scripts/audit-model.mjs` 第 7 节 |
-| 城市数据没有来源与日期 | 每条带 asOf / basis / confidence | 「数据从哪来」弹层 |
-
-还留着没做的，都写进 [docs/上线清单.md](docs/上线清单.md)：真机（iPhone / Android）没摸过、埋点只留了开关、公司层面的经营数据不能抓。
-
-## 这一版改了什么（1.12.0）
-
-只做一件事：**把"发版时要改网站内容"这件事从人记变成机器管。**
-
-| 之前 | 现在 |
-| --- | --- |
-| 每次都手写两份更新记录（`CHANGELOG.md` + `src/data/changelog.js`） | 只写 `CHANGELOG.md`，页面内容由 `npm run gen:changelog` 生成 |
-| 忘了改 README 的版本行（1.10.0 真漏过） | `check-release` 比对 README 与 `package.json`，不一致就测试红 |
-| 版本号要记得升 | `npm run release -- 1.13.0 "标题"` 一条命令改好并插好空小节 |
-| 生成物与手写内容并存，改了不知道 | 生成文件带"不要手改"抬头，且内容与 CHANGELOG 逐字节比对 |
-
-想验一下守卫真的会响：随便把 `package.json` 的 version 改成 `9.9.9`，跑 `npm test`，第一段就会报「README 写的当前版本是 1.12.0，package.json 是 9.9.9」。
+|---|---|---|
+| 表单 15 个字段 × 2 份，第一屏就把人劝退 | 第一屏只问城市 / 公司 / 月薪，填两份即可出粗版结果 | smoke 里点三格走到第 4 步 |
+| 出结果之后不知道该补什么 | 结果页「还差这几项」按子指标权重列出估算/缺失项 | scripts/test-quick.mjs 20 条 |
+| 补项要回表单翻半天 | 卡上直接给「回去补这几项」+ 每项一句去哪问 | gapPlan 的 tip 字段 |
 
 ## 这一版改了什么（1.13.0）
 
@@ -281,6 +271,36 @@ npm run tests:report -- ./实测数据 --md ./docs/实测记录.md
 
 一句话：这一版没有加任何新维度，只是把"先出结果、再谈精确"和"别把偏见算成客观分"这两件事落到页面上。
 
+## 这一版改了什么（1.12.0）
+
+只做一件事：**把"发版时要改网站内容"这件事从人记变成机器管。**
+
+| 之前 | 现在 |
+| --- | --- |
+| 每次都手写两份更新记录（`CHANGELOG.md` + `src/data/changelog.js`） | 只写 `CHANGELOG.md`，页面内容由 `npm run gen:changelog` 生成 |
+| 忘了改 README 的版本行（1.10.0 真漏过） | `check-release` 比对 README 与 `package.json`，不一致就测试红 |
+| 版本号要记得升 | `npm run release -- 1.14.0 "标题"` 一条命令改好并插好空小节 |
+| 生成物与手写内容并存，改了不知道 | 生成文件带"不要手改"抬头，且内容与 CHANGELOG 逐字节比对 |
+
+想验一下守卫真的会响：随便把 `package.json` 的 version 改成 `9.9.9`，跑 `npm test`，第一段就会报「README 写的当前版本是 1.12.0，package.json 是 9.9.9」。
+
+## 这一版修了什么（1.11.0）
+
+上一版被逐条审了一遍（见 [docs/深度测评.md](docs/深度测评.md)），这一版把能修的修掉了：
+
+| 问题 | 修法 | 怎么证明 |
+| --- | --- | --- |
+| 置信度借用全站 top1−top2，第三名也 74 分 | 改成"离最近名次多远" | `scripts/test-fixes.mjs` 第 1 节 |
+| 归因四项之和 ≠ 总分差，还不说 | 新增残差项，超 0.3 分就写出来 | 同上第 2 节 |
+| 反事实让居住面积在 14 / 55 ㎡ 之间跳 | 面积变成可填字段，反事实不再改租住方式 | 同上第 3 节 |
+| 「复制分享链接」点了必报错（copyText 未定义） | 提到 dom.js，返回是否真成功 | `npm run smoke` 里点一下 |
+| `?test=1` 仍能载入示例，污染被测人的表 | 按钮不渲染 + loadDemo 挡一层 | smoke + 手工 |
+| 单位性质靠关键词猜，猜了不告诉你 | 显示命中依据，没命中让你自己选 | shots/step1.png |
+| 10 题拟合 5 个参数 | 题库 16 轮；文案改成"看方向" | `node scripts/audit-model.mjs` 第 7 节 |
+| 城市数据没有来源与日期 | 每条带 asOf / basis / confidence | 「数据从哪来」弹层 |
+
+还留着没做的，都写进 [docs/上线清单.md](docs/上线清单.md)：真机（iPhone / Android）没摸过、埋点只留了开关、公司层面的经营数据不能抓。
+
 ## 已知简化
 
 无社保缴费基数上限；年终奖并入综合所得计税（实际可选择单独计税）；城市数据为估算值；
@@ -296,11 +316,11 @@ npm run tests:report -- ./实测数据 --md ./docs/实测记录.md
 
 ## 版本与变更
 
-当前版本 **1.13.0**。完整的变更记录见 [CHANGELOG.md](CHANGELOG.md)：从 1.0.0 的三步 Demo，
+当前版本 **1.14.0**。完整的变更记录见 [CHANGELOG.md](CHANGELOG.md)：从 1.0.0 的三步 Demo，
 到 1.1.0 权重校准、1.2.0 等价月薪，1.3.0 交互打磨、1.4.0 深度测评与 P0 修复、1.5.0 遗留清理、
 1.6.0 从聊天记录导入、1.7.0 把更新记录搬进页面、1.8.0 稳定性维度与三张教练卡，
 1.9.0 的"上线前的几件小事"、1.10.0 的"把实测变成一条命令"、1.11.0 的"把不诚实的细节修掉"，
-再到 1.12.0 的"更新记录只有一个源"、1.13.0 的"先出结果，再谈精确"。
+再到 1.12.0 的"更新记录只有一个源"、1.13.0 的"先出结果，再谈精确"、1.14.0 的"第一屏只问三样"。
 
 git 历史是按模块整理的（骨架 → 数据 → 领域层 → UI → 校准与折算 → 测试探针 → 文档 → 导入 → 更新记录），
 不是逐日提交——这个项目是先写完再补的版本管理，如实记在这里。
@@ -312,7 +332,7 @@ git 历史是按模块整理的（骨架 → 数据 → 领域层 → UI → 校
 **而且"页面内容"只有一处要手写。** 1.7.0 刚做这件事时是两份手写的（`CHANGELOG.md` 一份、`src/data/changelog.js` 一份），1.10.0 那次就漏掉了 README 的版本行——两份手写的东西迟早会不同步。所以 1.12.0 把它改成了生成式：
 
 ```
-npm run release -- 1.13.0 "这一版的标题"   # 改 version + 在 CHANGELOG 顶部插好空小节
+npm run release -- 1.14.0 "这一版的标题"   # 改 version + 在 CHANGELOG 顶部插好空小节
 # ↑ 然后在 CHANGELOG.md 里把 <!-- site --> 段填成 2–4 句人话
 npm test                                  # 第一段 check-release：不同步就直接红
 ```

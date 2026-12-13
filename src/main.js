@@ -1,5 +1,6 @@
 import './styles.css';
 import './styles-more.css';
+import './styles-quick.css';
 import { h, clear } from './ui/dom.js';
 import { store, TEST_MODE } from './ui/store.js';
 import { isBlank } from './domain/offers.js';

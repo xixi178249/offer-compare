@@ -7,6 +7,7 @@ import { DIM_MAP } from '../data/presets.js';
 import { renderRadar, SERIES_COLORS } from './radar.js';
 import { renderBalance } from './balance.js';
 import { calibrationCard, moneyCard } from './insight.js';
+import { gapCard } from './quick.js';
 import { askCard, talkCard } from './coach.js';
 import { audienceBrief } from '../domain/talk.js';
 import { sensitivityCard } from './sensitivity.js';
@@ -593,6 +594,7 @@ export function renderReport(root) {
     text: '分享链接里编码了这几份 Offer 的原始数字（含薪资），对方打开会重算出同样的结果。要发到群里，先想想这些数字能不能给别人看。',
   });
 
+  const gapNode = gapCard(report);
   const askNode = askCard(state, report);
   const talkNode = talkCard(state, report);
   const sensNode = sensitivityCard(state, report);
@@ -601,6 +603,7 @@ export function renderReport(root) {
     ...[
       printHead,
       head,
+      gapNode,
       calibrationCard(state),
       grid,
       skippedNode,

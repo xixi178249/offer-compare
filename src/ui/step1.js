@@ -1,6 +1,7 @@
 import { h, ICONS, paintRange, toast } from './dom.js';
 import { store, TEST_MODE } from './store.js';
 import { openImport } from './import.js';
+import { quickCard } from './quick.js';
 import { openImportData } from './dataio.js';
 import { CITIES, INDUSTRIES, CITY_MAP } from '../data/cities.js';
 import { EMPLOYER_TYPES, EMPLOYER_MAP, EMPLOYMENTS, matchEmployer } from '../data/employers.js';
@@ -589,5 +590,5 @@ export function renderStep1(root) {
 
   const foot = h('div', { class: 'footbar' }, footHint, nextBtn);
 
-  root.append(head, toolbar, grid, addRow || '', foot);
+  root.append(head, quickCard(), toolbar, grid, addRow || '', foot);
 }

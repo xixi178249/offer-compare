@@ -1,7 +1,7 @@
 {
   "name": "offer-compare",
   "private": true,
-  "version": "1.13.0",
+  "version": "1.14.0",
   "type": "module",
   "description": "Offer Compare · AI 城市 Offer 决策辅助系统（纯前端逆向重建 Demo）",
   "scripts": {
@@ -13,7 +13,7 @@
     "gen:changelog": "node scripts/gen-changelog.mjs",
     "check:release": "node scripts/check-release.mjs",
     "release": "node scripts/release.mjs",
-    "test": "node scripts/check-release.mjs && node scripts/test-domain.mjs && node scripts/test-rule.mjs && node scripts/test-sens.mjs && node scripts/test-calibrate.mjs && node scripts/test-extract.mjs && node scripts/test-coach.mjs && node scripts/test-share.mjs && node scripts/test-fixes.mjs && node scripts/test-shape.mjs",
+    "test": "node scripts/check-release.mjs && node scripts/test-quick.mjs && node scripts/test-domain.mjs && node scripts/test-rule.mjs && node scripts/test-sens.mjs && node scripts/test-calibrate.mjs && node scripts/test-extract.mjs && node scripts/test-coach.mjs && node scripts/test-share.mjs && node scripts/test-fixes.mjs && node scripts/test-shape.mjs",
     "test:shape": "node scripts/test-shape.mjs",
     "tests:report": "node scripts/summarize-tests.mjs",
     "smoke": "node scripts/smoke.mjs",
